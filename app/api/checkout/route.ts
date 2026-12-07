@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { randomBytes } from 'node:crypto';
+import { db } from '@/lib/db';
+import { allowRequest } from '@/lib/rate-limit';
+import { getPaymentInstructions } from '@/lib/payment-config';
+import { getSessionUser } from '@/lib/auth';
+import { sendOrderCreatedEmail } from '@/lib/email';
+const checkoutSchema = z.object({ email: z.string().trim().email().max(254), items: z.array(z.object({ productId: z.string().min(1).max(100), quantity: z.number().int().min(1).max(10) })).min(1).max(30) });
+export async function POST(request: NextRequest) {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  if (!(await allowRequest(`checkout:${ip}`, 6, 60))) return NextResponse.json({ error: 'Too many checkout attempts. Please wait and try again.' }, { status: 429, headers: { 'Retry-After': '60' } });
+  const payment = getPaymentInstructions();
+  if (!payment) return NextResponse.json({ error: 'Payments are not configured yet. Please contact support.' }, { status: 503 });
+  const body = await request.json().catch(() => null);
+  const parsed = checkoutSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid checkout details', details: parsed.error.flatten() }, { status: 400 });
+  const quantities = new Map<string, number>();
+  for (const item of parsed.data.items) quantities.set(item.productId, Math.min(10, (quantities.get(item.productId) ?? 0) + item.quantity));
+  const products = await db.product.findMany({ where: { id: { in: [...quantities.keys()] }, active: true } });
+  if (products.length !== quantities.size) return NextResponse.json({ error: 'One or more products are unavailable' }, { status: 400 });
+  if (products.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
+  const currency = products[0]?.currency ?? 'USD';
+  if (products.some(p => p.currency !== currency)) return NextResponse.json({ error: 'Mixed currencies are not supported in one order' }, { status: 400 });
+  const totalCents = products.reduce((sum, p) => sum + p.priceCents * (quantities.get(p.id) ?? 0), 0);
+  if (!Number.isSafeInteger(totalCents) || totalCents < 0) return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
+  const publicRef = `HDF-${Date.now().toString(36).toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`;
+  const sessionUser = await getSessionUser();
+  const order = await db.order.create({ data: { publicRef, userId: sessionUser?.id, email: parsed.data.email.toLowerCase(), currency, totalCents, items: { create: products.map(p => ({ productId: p.id, quantity: quantities.get(p.id)!, unitPriceCents: p.priceCents })) } }, select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, createdAt: true } });
+  void sendOrderCreatedEmail(parsed.data.email.toLowerCase(), order.publicRef, `${(order.totalCents / 100).toFixed(2)} ${order.currency}`);
+  return NextResponse.json({ order, payment, nextStep: 'Send the exact total to the payment address, then submit your transaction hash (TXID) so the order can be verified.' }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+}

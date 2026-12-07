@@ -1,0 +1,53 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import PaymentBox, { Payment } from '@/components/PaymentBox';
+import { Lang, readLang } from '@/lib/i18n';
+
+type Product = { id: string; name: string; nameAr: string; priceCents: number; currency: string };
+type CartLine = { productId: string; quantity: number };
+type OrderInfo = { publicRef: string; status: string; totalCents: number; currency: string };
+const t = {
+  ar: { back: '← متجر هدف', eyebrow: 'إتمام الطلب', h1: 'أكمل طلبك', h1done: 'تم إنشاء الطلب', empty: 'سلتك فارغة.', browse: 'تصفح المنتجات', total: 'الإجمالي', email: 'البريد الإلكتروني لاستلام المنتج', note: 'الدفع بعملة USDT. بعد إنشاء الطلب ستظهر لك تعليمات الدفع.', create: 'إنشاء الطلب ودفع USDT', creating: 'جارٍ إنشاء الطلب…', ref: 'رقم الطلب', saveRef: 'احفظ رقم الطلب لمتابعة حالته.', track: 'تتبع الطلب', load: 'تعذر تحميل المنتجات. حدّث الصفحة.', fail: 'تعذر إنشاء الطلب.' },
+  en: { back: '← HADAF Store', eyebrow: 'CHECKOUT', h1: 'Complete your order', h1done: 'Order created', empty: 'Your cart is empty.', browse: 'Browse products', total: 'Total', email: 'Email for delivery', note: 'Payment is in USDT. Payment instructions appear after the order is created.', create: 'Create order & pay with USDT', creating: 'Creating order…', ref: 'Order reference', saveRef: 'Save this reference to track your order.', track: 'Track order', load: 'Could not load products. Refresh and try again.', fail: 'Could not create order.' },
+} as const;
+
+export default function CheckoutPage() {
+  const [lang, setLang] = useState<Lang>('en');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [order, setOrder] = useState<OrderInfo | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const s = t[lang];
+  useEffect(() => {
+    setLang(readLang());
+    try {
+      const raw = localStorage.getItem('hadaf-cart');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) setCart(parsed.filter((x): x is CartLine => x && typeof x.productId === 'string' && Number.isInteger(x.quantity) && x.quantity > 0));
+    } catch { setCart([]); }
+    fetch('/api/products').then(r => r.json()).then(data => setProducts(Array.isArray(data.products) ? data.products : [])).catch(() => setError(t[readLang()].load));
+  }, []);
+  const lines = useMemo(() => cart.map(c => ({ ...c, product: products.find(p => p.id === c.productId) })).filter(c => c.product), [cart, products]);
+  const total = lines.reduce((sum, line) => sum + line.product!.priceCents * line.quantity, 0);
+  const name = (p: Product) => (lang === 'ar' ? p.nameAr : p.name);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, items: cart }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || s.fail);
+      setOrder(data.order); setPayment(data.payment ?? null); localStorage.removeItem('hadaf-cart'); setCart([]);
+    } catch (e) { setError(e instanceof Error ? e.message : s.fail); }
+    finally { setBusy(false); }
+  }
+  return <main className="checkout-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><a href="/" className="checkout-brand">{s.back}</a><div className="checkout-card"><div className="eyebrow">{s.eyebrow}</div><h1>{order ? s.h1done : s.h1}</h1>
+    {order ? <section className="order-result"><dl><dt>{s.ref}</dt><dd dir="ltr">{order.publicRef}</dd><dt>{s.total}</dt><dd>{(order.totalCents / 100).toFixed(2)} {order.currency}</dd></dl><p>{s.saveRef}</p>
+      {payment && <PaymentBox lang={lang} payment={payment} reference={order.publicRef} email={email.trim().toLowerCase()} totalCents={order.totalCents} currency={order.currency} />}
+      <a className="button primary" href="/orders">{s.track}</a></section> : <>
+      {lines.length ? <div className="checkout-lines">{lines.map(line => <div key={line.productId}><span>{name(line.product!)} × {line.quantity}</span><strong>{((line.product!.priceCents * line.quantity) / 100).toFixed(2)} {line.product!.currency}</strong></div>)}<div className="checkout-total"><span>{s.total}</span><strong>{(total / 100).toFixed(2)} {lines[0]?.product?.currency ?? 'USD'}</strong></div></div> : <p>{s.empty} <a href="/#products">{s.browse}</a></p>}
+      <form onSubmit={submit} className="checkout-form"><label>{s.email}<input type="email" dir="ltr" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label><p className="checkout-note">{s.note}</p>{error && <p role="alert" className="checkout-error">{error}</p>}<button className="button primary" disabled={busy || !lines.length}>{busy ? s.creating : s.create}</button></form>
+    </>}</div></main>;
+}

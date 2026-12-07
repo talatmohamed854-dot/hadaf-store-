@@ -1,0 +1,129 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  role UserRole @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  orders Order[]
+  resets PasswordReset[]
+}
+enum UserRole { CUSTOMER ADMIN }
+
+model Product {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  nameAr String
+  description String @db.Text
+  descriptionAr String @db.Text
+  priceCents Int
+  currency String @default("USD")
+  category String
+  imageUrl String?
+  fileKey String?
+  active Boolean @default(true)
+  featured Boolean @default(false)
+  createdAt DateTime @default(now())
+  orderItems OrderItem[]
+  downloads DownloadToken[]
+  @@index([active, featured])
+  @@index([category])
+}
+
+model Order {
+  id String @id @default(cuid())
+  publicRef String @unique
+  userId String?
+  user User? @relation(fields: [userId], references: [id])
+  email String
+  status OrderStatus @default(PENDING)
+  currency String @default("USD")
+  totalCents Int
+  paymentProvider String?
+  paymentRef String? @unique
+  txId String?
+  txSubmittedAt DateTime?
+  createdAt DateTime @default(now())
+  paidAt DateTime?
+  items OrderItem[]
+  downloads DownloadToken[]
+  @@index([txId])
+  @@index([email, createdAt])
+  @@index([status, createdAt])
+}
+enum OrderStatus { PENDING PAID FAILED REFUNDED }
+
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  quantity Int @default(1)
+  unitPriceCents Int
+}
+
+model DownloadToken {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  tokenHash String @unique
+  expiresAt DateTime
+  maxDownloads Int @default(5)
+  downloads Int @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Coupon {
+  id String @id @default(cuid())
+  code String @unique
+  percentOff Int
+  active Boolean @default(true)
+  expiresAt DateTime?
+  maxUses Int?
+  usedCount Int @default(0)
+}
+
+
+model PaymentEvent {
+  id String @id @default(cuid())
+  eventId String @unique
+  orderRef String
+  eventType String
+  receivedAt DateTime @default(now())
+  @@index([orderRef, receivedAt])
+}
+
+model Setting {
+  key String @id
+  value String @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model PasswordReset {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String @unique
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+/// Uploaded product files and images live in the database so the store runs on hosts without a persistent disk.
+model StoredFile {
+  id String @id @default(cuid())
+  kind String
+  name String
+  mime String
+  size Int
+  data Bytes
+  createdAt DateTime @default(now())
+  @@index([kind])
+}
