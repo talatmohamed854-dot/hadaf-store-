@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   const { reference, email, txId } = parsed.data;
   const updated = await db.order.updateMany({
     where: { publicRef: reference.toUpperCase(), email: email.toLowerCase(), status: 'PENDING' },
-    data: { txId: txId.toLowerCase(), txSubmittedAt: new Date() },
+    data: { txId: txId.replace(/^0x/i, "").toLowerCase(), txSubmittedAt: new Date() },
   });
   if (updated.count !== 1) return NextResponse.json({ error: 'Pending order not found. Check the reference and email.' }, { status: 404 });
   return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });

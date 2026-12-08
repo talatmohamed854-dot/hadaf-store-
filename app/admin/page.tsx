@@ -34,7 +34,7 @@ export default function AdminPage() {
   async function run(fn: () => Promise<void>) { setBusy(true); setMessage(''); try { await fn(); } catch (e) { setMessage(e instanceof Error ? e.message : 'Failed'); } finally { setBusy(false); } }
 
   const act = (ref: string, action: 'confirm' | 'reject' | 'reissue') => {
-    const q = action === 'confirm' ? `Confirm payment for ${ref}? Only after you verified the USDT deposit (amount, TRC20, TXID) in Binance.` : action === 'reject' ? `Reject order ${ref}?` : `Create new download links for ${ref}?`;
+    const q = action === 'confirm' ? `Confirm payment for ${ref}? Only after you verified the USDT deposit (amount, network, TXID) in Binance.` : action === 'reject' ? `Reject order ${ref}?` : `Create new download links for ${ref}?`;
     if (!window.confirm(q)) return;
     run(async () => {
       setLinks(null);
@@ -83,7 +83,7 @@ export default function AdminPage() {
     {tab === 'orders' && <section className="admin-panel"><h2>Orders <span>{orders.length}</span></h2>
       <div className="admin-filters">{['', 'PENDING', 'PAID', 'FAILED'].map(f => <button key={f || 'all'} className={filter === f ? 'on' : ''} onClick={() => { setFilter(f); run(() => loadAll(f)); }}>{f || 'ALL'}</button>)}</div>
       <div className="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Total</th><th>Status</th><th>TXID</th><th>Actions</th></tr></thead><tbody>{orders.map(o => <tr key={o.publicRef}><td>{o.publicRef}<small>{o.email}</small></td><td>{(o.totalCents / 100).toFixed(2)} {o.currency}</td><td>{o.status}</td><td>{o.txId ? <code title={o.txId}>{o.txId.slice(0, 10)}…{o.txId.slice(-6)}</code> : '—'}</td><td className="admin-actions">{o.status === 'PENDING' && <><button onClick={() => act(o.publicRef, 'confirm')} disabled={busy}>Confirm paid</button><button className="danger" onClick={() => act(o.publicRef, 'reject')} disabled={busy}>Reject</button></>}{o.status === 'PAID' && <button onClick={() => act(o.publicRef, 'reissue')} disabled={busy}>New links</button>}</td></tr>)}</tbody></table></div>
-      <p className="admin-note">Check in Binance → Wallet → Transaction History → Deposit that the full amount arrived on TRC20 before pressing “Confirm paid”. One TXID can confirm only one order.</p></section>}
+      <p className="admin-note">Check in Binance → Wallet → Transaction History → Deposit that the full amount arrived on the right network before pressing “Confirm paid”. One TXID can confirm only one order.</p></section>}
 
     {tab === 'products' && <section className="admin-grid">
       <article className="admin-panel"><h2>Products <span>{products.length}</span></h2><div className="admin-table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>File</th><th>Status</th><th /></tr></thead><tbody>{products.map(p => <tr key={p.id}><td>{p.name}<small>{p.slug}</small></td><td>{(p.priceCents / 100).toFixed(2)} {p.currency}</td><td>{p.fileKey ? '✓' : '—'}</td><td>{p.active ? 'Active' : 'Hidden'}</td><td><button className="admin-btn" onClick={() => editProduct(p)}>Edit</button></td></tr>)}</tbody></table></div></article>

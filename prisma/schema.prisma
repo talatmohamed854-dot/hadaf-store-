@@ -1,5 +1,10 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
 
 model User {
   id String @id @default(cuid())
@@ -10,7 +15,10 @@ model User {
   orders Order[]
   resets PasswordReset[]
 }
-enum UserRole { CUSTOMER ADMIN }
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
 
 model Product {
   id String @id @default(cuid())
@@ -54,7 +62,12 @@ model Order {
   @@index([email, createdAt])
   @@index([status, createdAt])
 }
-enum OrderStatus { PENDING PAID FAILED REFUNDED }
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
 
 model OrderItem {
   id String @id @default(cuid())
