@@ -39,7 +39,7 @@ export default function CheckoutPage() {
       const response = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, items: cart }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || s.fail);
-      setOrder(data.order); setPayment(data.payment ?? null); localStorage.removeItem('hadaf-cart'); setCart([]);
+      setOrder(data.order); setPayment(data.payment ?? null); try { localStorage.setItem('hadaf-last-order', JSON.stringify({ reference: data.order.publicRef, email: email.trim().toLowerCase() })); } catch { /* ignore */ } localStorage.removeItem('hadaf-cart'); setCart([]);
     } catch (e) { setError(e instanceof Error ? e.message : s.fail); }
     finally { setBusy(false); }
   }

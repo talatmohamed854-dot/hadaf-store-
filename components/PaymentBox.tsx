@@ -8,14 +8,14 @@ const t = {
     title: 'طريقة الدفع', send: 'أرسل بالضبط', to: 'إلى العنوان التالي', net: 'الشبكة', copy: 'نسخ العنوان', copied: 'تم النسخ ✓',
     warn: 'تأكد من اختيار شبكة', warn2: 'فقط. الإرسال عبر شبكة أخرى قد يؤدي إلى فقدان المبلغ. تحمّل رسوم التحويل بحيث يصل المبلغ كاملًا.',
     txLabel: 'رقم العملية (TXID) بعد الإرسال', txHint: '64 حرفًا وقد يبدأ بـ 0x. تجده في سجل السحب في محفظتك.', submit: 'إرسال رقم العملية', sending: 'جارٍ الإرسال…',
-    done: 'تم استلام رقم العملية. سنراجع الإيداع ونرسل لك رابط التحميل بعد التأكيد (عادةً خلال وقت قصير). يمكنك متابعة الطلب من صفحة تتبع الطلب.',
+    done: 'تم استلام رقم العملية. سنراجع الإيداع، وسيظهر رابط التحميل تلقائيًا في صفحة تتبع الطلب فور التأكيد.',
     bad: 'تعذر إرسال رقم العملية.',
   },
   en: {
     title: 'How to pay', send: 'Send exactly', to: 'to this address', net: 'Network', copy: 'Copy address', copied: 'Copied ✓',
     warn: 'Make sure you select the', warn2: 'network only. Sending on another network can lose your funds. Cover the transfer fee so the full amount arrives.',
     txLabel: 'Transaction hash (TXID) after sending', txHint: '64 characters, may start with 0x. Find it in your wallet’s withdrawal history.', submit: 'Submit transaction hash', sending: 'Submitting…',
-    done: 'Transaction hash received. We will verify the deposit and send your download link once confirmed. You can follow the order on the order tracking page.',
+    done: 'Transaction hash received. We will verify the deposit, and your download link appears automatically on the order tracking page once confirmed.',
     bad: 'Could not submit the transaction hash.',
   },
 } as const;

@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
   const { ref } = await context.params;
   const order = await db.order.findUnique({ where: { publicRef: ref }, select: { id: true, txId: true } });
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-  const result = await fulfillOrder({ orderRef: ref, eventId: `manual:${order.id}`, eventType: 'payment.manual_confirmed', provider: 'manual-usdt-trc20', paymentRef: order.txId });
+  const result = await fulfillOrder({ orderRef: ref, eventId: `manual:${order.id}`, eventType: 'payment.manual_confirmed', provider: 'manual-usdt', paymentRef: order.txId });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
   if (result.alreadyProcessed) return NextResponse.json({ alreadyProcessed: true, links: [] });
   const emailed = result.email ? await sendDeliveryEmail(result.email, ref, result.links) : false;
