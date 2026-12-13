@@ -17,6 +17,9 @@ The `legacy/` folder preserves the original dashboard, client/project and financ
 - Invoice payments are checked against the invoice currency and outstanding balance; linked invoice status is updated to partial or paid.
 - Added an interactive finance dashboard for invoice, payment, expense and report records.
 - Added workspace team management with email-bound invitations, invitation acceptance and revocation, role changes, member removal, and an audit trail for team actions.
+- Added workspace settings for the workspace name and default currency, with owner/admin-only updates and audit records containing before/after values.
+- Expanded audit coverage to workspace creation and settings updates, client creation and archival, project creation, invoice creation, payment recording, expense creation, and team invitation/member changes.
+- Audit entries identify the acting account by user ID and email; event details are limited to operational context rather than secrets or invitation tokens.
 - Invitations are stored as token hashes, expire after seven days, and can only be accepted by a signed-in account whose email matches the invited address. The invitation link is shown for manual sharing because no email provider is configured.
 - Team role rules prevent admins from changing administrator roles or removing the workspace owner; only the owner can grant administrator access.
 - Reports do not perform foreign-exchange conversion; figures remain grouped by currency.
@@ -28,10 +31,9 @@ The Prisma schema has been updated in Git, but no database schema change has bee
 
 ## Remaining integration stages
 
-1. Verify all workspace and finance operations against a test database.
-2. Add editing, cancellation and export flows for invoices and expenses, with an audit trail.
+1. Verify all workspace, team, settings and finance operations against a test database.
+2. Add edit/cancel/export flows for invoices and expenses, with matching audit events.
 3. Add project status management and richer workspace reports.
-4. Add team invitations, roles and audit log.
-5. Add workspace settings and optional subscription presentation only if needed.
+4. Review audit-log access, retention and pagination before production use.
 
 The finance records are bookkeeping records only. No payment gateway, money transfer, paid subscription or production deployment is enabled by this integration.
