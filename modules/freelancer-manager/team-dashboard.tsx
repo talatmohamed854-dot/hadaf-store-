@@ -12,7 +12,15 @@ const actionName = (action: string) => ({
   INVITATION_ACCEPTED: "قبول دعوة",
   MEMBER_ROLE_CHANGED: "تغيير صلاحية عضو",
   MEMBER_REMOVED: "إزالة عضو",
-  INVITATION_REVOKED: "إلغاء دعوة"
+  INVITATION_REVOKED: "إلغاء دعوة",
+  WORKSPACE_CREATED: "إنشاء مساحة عمل",
+  WORKSPACE_SETTINGS_UPDATED: "تحديث إعدادات المساحة",
+  CLIENT_CREATED: "إضافة عميل",
+  CLIENT_ARCHIVED: "أرشفة عميل",
+  PROJECT_CREATED: "إنشاء مشروع",
+  INVOICE_CREATED: "إنشاء فاتورة",
+  PAYMENT_RECORDED: "تسجيل دفعة",
+  EXPENSE_CREATED: "تسجيل مصروف"
 } as Record<string,string>)[action] ?? action;
 
 export default function TeamDashboard() {
