@@ -33,5 +33,6 @@ export async function POST(request: Request) {
     },
     select: { id: true, name: true, currency: true, createdAt: true }
   });
+  await db.workspaceAuditLog.create({ data: { workspaceId: workspace.id, actorUserId: user.id, actorEmail: user.email, action: "WORKSPACE_CREATED", targetType: "WORKSPACE", targetId: workspace.id, details: { name: workspace.name, currency: workspace.currency } } });
   return NextResponse.json({ workspace }, { status: 201 });
 }
