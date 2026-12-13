@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import "./workspace.css";
+import WorkspaceDashboard from "@/modules/freelancer-manager/workspace-dashboard";
 
 const modules = [
   { title: "العملاء", description: "ملفات العملاء وبيانات التواصل وسجل التعامل.", status: "ضمن المرحلة الأولى" },
@@ -29,6 +30,7 @@ export default async function WorkspacePage() {
         <div className="workspace-actions"><Link href="/account">العودة إلى حسابي</Link><Link href="/">العودة إلى المتجر</Link></div>
       </section>
       <section className="workspace-modules">
+        <WorkspaceDashboard />
         <div className="workspace-section-title"><div><span>WORKSPACE TOOLS</span><h2>وحدات إدارة الأعمال</h2></div><small>إعادة البناء المرحلية</small></div>
         <div className="workspace-grid">
           {modules.map((item) => <article className="workspace-card" key={item.title}>
