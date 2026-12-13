@@ -8,4 +8,4 @@ RUN npx prisma generate && npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
 # Private product files live in /app/private-files: mount a persistent volume there.
-CMD ["sh", "-c", "npx prisma db push && npx tsx prisma/bootstrap.ts && npm start"]
+CMD ["sh", "-c", "node scripts/deploy-migrations.mjs && npx tsx prisma/bootstrap.ts && npm start"]

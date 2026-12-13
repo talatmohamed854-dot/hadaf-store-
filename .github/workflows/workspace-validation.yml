@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/freelancer-business-manager
+      - main
   pull_request:
     branches:
       - main
@@ -41,6 +42,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -64,6 +67,17 @@ jobs:
 
       - name: Verify database schema is reachable
         run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
+
+      - name: Verify additive migration against the pre-workspace store schema
+        env:
+          PGPASSWORD: hadaf_ci
+        run: |
+          git show 89496d8a4b4e07f73043e6be672e2311618690a1:prisma/schema.prisma > /tmp/hadaf-pre-workspace.prisma
+          npx prisma migrate diff --from-empty --to-schema-datamodel /tmp/hadaf-pre-workspace.prisma --script > /tmp/hadaf-pre-workspace.sql
+          createdb --host=127.0.0.1 --username=hadaf_ci hadaf_migration_ci
+          psql "postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci" -v ON_ERROR_STOP=1 -f /tmp/hadaf-pre-workspace.sql
+          DATABASE_URL="postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public" node scripts/deploy-migrations.mjs
+          DATABASE_URL="postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public" npx prisma migrate status
 
       - name: TypeScript check
         run: npm run typecheck

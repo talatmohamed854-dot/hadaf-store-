@@ -1,0 +1,3 @@
+-- Baseline marker for the pre-existing HADAF store schema.
+-- Existing databases record this migration as applied; fresh databases
+-- are initialized from the current Prisma schema by scripts/deploy-migrations.mjs.
