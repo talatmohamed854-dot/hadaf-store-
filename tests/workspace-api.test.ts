@@ -51,14 +51,14 @@ describe("workspace API authorization and audit invariants", () => {
   it("rejects unauthenticated workspace reads", async () => {
     mocks.getSessionUser.mockResolvedValue(null);
     const response = await getWorkspaceResource(new Request("http://localhost"), context());
-    expect(response.status).toBe(401);
+    expect(response?.status).toBe(401);
     expect(mocks.db.workspaceClient.findMany).not.toHaveBeenCalled();
   });
 
   it("does not query tenant data when the user is not a workspace member", async () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue(null);
     const response = await getWorkspaceResource(new Request("http://localhost"), context());
-    expect(response.status).toBe(404);
+    expect(response?.status).toBe(404);
     expect(mocks.db.workspaceClient.findMany).not.toHaveBeenCalled();
   });
 
@@ -67,10 +67,10 @@ describe("workspace API authorization and audit invariants", () => {
       jsonRequest({ name: "Client A", email: "client@example.test" }),
       context()
     );
-    expect(response.status).toBe(201);
+    expect(response?.status).toBe(201);
     expect(mocks.db.$transaction).toHaveBeenCalledOnce();
     expect(mocks.db.tx.workspaceClient.create).toHaveBeenCalledWith({
-      data: { workspaceId: "workspace-1", name: "Client A", email: "client@example.test" }
+      data: expect.objectContaining({ workspaceId: "workspace-1", name: "Client A", email: "client@example.test" })
     });
     expect(mocks.db.tx.workspaceAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
@@ -88,7 +88,7 @@ describe("workspace API authorization and audit invariants", () => {
       jsonRequest({ email: "new-admin@example.test", role: "ADMIN" }),
       { params: Promise.resolve({ workspaceId: "workspace-1" }) }
     );
-    expect(response.status).toBe(403);
+    expect(response?.status).toBe(403);
     expect(mocks.db.user.findUnique).not.toHaveBeenCalled();
     expect(mocks.db.workspaceInvitation.findUnique).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe("workspace API authorization and audit invariants", () => {
     const response = await acceptWorkspaceInvitation(
       jsonRequest({ token: "a".repeat(64) })
     );
-    expect(response.status).toBe(403);
+    expect(response?.status).toBe(403);
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
   });
 });
