@@ -109,3 +109,14 @@
 @media(max-width:650px){.team-dashboard{padding:14px}.team-invite-form{display:grid;grid-template-columns:1fr}.team-invite-form label,.team-invite-form input,.team-invite-form select{width:100%}.team-invite-link{grid-template-columns:1fr}.team-invite-link strong{grid-column:auto}}
 
 .team-dashboard td button{border:1px solid #e8d4d0;border-radius:6px;padding:7px 10px;background:#fff;color:#9b463b;font:inherit;font-size:10px;cursor:pointer}
+
+.settings-dashboard{background:#fff;border:1px solid #e5eae4;border-radius:14px;padding:22px;margin:28px 0}
+.settings-dashboard .team-heading h2{font-size:21px;margin:6px 0}
+.settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px;padding:16px;background:#f8faf7;border:1px solid #edf0eb;border-radius:10px}
+.settings-form label{display:grid;gap:7px;font-size:11px;color:#657368;font-weight:700}
+.settings-form input,.settings-form select{min-height:42px;border:1px solid #dce5dc;border-radius:7px;background:#fff;padding:8px 10px;color:#26372d;font:inherit}
+.settings-form button{justify-self:start;min-height:40px;border:1px solid #365740;border-radius:7px;padding:9px 16px;background:#365740;color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.settings-role{grid-column:1/-1;margin:0;color:#68756c;font-size:11px}
+.settings-form button:disabled{opacity:.6}
+.settings-dashboard>small{display:block;margin-top:10px;color:#87928a;font-size:10px}
+@media(max-width:650px){.settings-dashboard{padding:14px}.settings-form{grid-template-columns:1fr}.settings-role{grid-column:auto}}
