@@ -22,6 +22,13 @@ const clientSchema = z.object({
   phone: z.string().trim().max(40).optional(),
   company: z.string().trim().max(160).optional()
 });
+const projectSchema = z.object({
+  name: z.string().trim().min(1).max(180),
+  description: z.string().trim().max(5000).optional(),
+  budget: z.number().finite().min(0).max(999999999).default(0),
+  clientId: z.string().cuid().optional(),
+  dueDate: z.string().datetime().optional()
+});
 const invoiceSchema = z.object({
   clientId: z.string().cuid(),
   number: z.string().trim().min(1).max(40),
@@ -45,13 +52,6 @@ const expenseSchema = z.object({
   status: z.enum(["PAID", "PENDING"]).default("PAID"),
   spentAt: z.string().datetime().optional(),
   note: z.string().trim().max(1000).optional()
-});
-const projectSchema = z.object({
-  name: z.string().trim().min(1).max(180),
-  description: z.string().trim().max(5000).optional(),
-  budget: z.number().finite().min(0).max(999999999).default(0),
-  clientId: z.string().cuid().optional(),
-  dueDate: z.string().datetime().optional()
 });
 
 export async function GET(_request: Request, context: Context) {
@@ -113,10 +113,38 @@ export async function GET(_request: Request, context: Context) {
         return sum + Math.max(0, Number(i.total) - paid);
       }, 0);
       const expenseTotal = currencyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
-      const overdueCount = currencyInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now && Number(i.total) - i.payments.reduce((s,p) => s + Number(p.amount),0) > 0).length;
+      const overdueCount = currencyInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now && Number(i.total) - i.payments.reduce((s, p) => s + Number(p.amount), 0) > 0).length;
       return { currency, revenue, receivables, expenses: expenseTotal, netCash: revenue - expenseTotal, overdueCount, invoiceCount: currencyInvoices.length };
     });
     return NextResponse.json({ reports });
+  }
+  return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
+}
+
+export async function POST(request: Request, context: Context) {
+  const { workspaceId, resource } = await context.params;
+  const access = await authorizedWorkspace(workspaceId);
+  if ("response" in access) return access.response;
+  const body = await request.json().catch(() => null);
+
+  if (resource === "clients") {
+    const parsed = clientSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات العميل." }, { status: 400 });
+    const client = await db.workspaceClient.create({ data: { workspaceId, ...parsed.data } });
+    return NextResponse.json({ client }, { status: 201 });
+  }
+  if (resource === "projects") {
+    const parsed = projectSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات المشروع." }, { status: 400 });
+    if (parsed.data.clientId) {
+      const client = await db.workspaceClient.findFirst({ where: { id: parsed.data.clientId, workspaceId, archivedAt: null }, select: { id: true } });
+      if (!client) return NextResponse.json({ error: "العميل المحدد غير موجود في مساحة العمل." }, { status: 400 });
+    }
+    const project = await db.workspaceProject.create({
+      data: { workspaceId, name: parsed.data.name, description: parsed.data.description, budget: parsed.data.budget, clientId: parsed.data.clientId, dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined },
+      include: { client: { select: { id: true, name: true } } }
+    });
+    return NextResponse.json({ project: { ...project, budget: Number(project.budget) } }, { status: 201 });
   }
   if (resource === "invoices") {
     const parsed = invoiceSchema.safeParse(body);
@@ -132,7 +160,7 @@ export async function GET(_request: Request, context: Context) {
       });
       return NextResponse.json({ invoice: { ...invoice, subtotal: Number(invoice.subtotal), tax: Number(invoice.tax), total: Number(invoice.total) } }, { status: 201 });
     } catch {
-      return NextResponse.json({ error: "رقم الفاتورة مستخدم بالفعل في مساحة العمل." }, { status: 409 });
+      return NextResponse.json({ error: "تعذر إنشاء الفاتورة؛ تحقق من رقمها وحاول مجدداً." }, { status: 409 });
     }
   }
   if (resource === "payments") {
@@ -165,41 +193,6 @@ export async function GET(_request: Request, context: Context) {
       data: { workspaceId, title: parsed.data.title, category: parsed.data.category, amount: parsed.data.amount, currency: parsed.data.currency, status: parsed.data.status, spentAt: parsed.data.spentAt ? new Date(parsed.data.spentAt) : undefined, note: parsed.data.note }
     });
     return NextResponse.json({ expense: { ...expense, amount: Number(expense.amount) } }, { status: 201 });
-  }
-  return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
-}
-
-export async function POST(request: Request, context: Context) {
-  const { workspaceId, resource } = await context.params;
-  const access = await authorizedWorkspace(workspaceId);
-  if ("response" in access) return access.response;
-  const body = await request.json().catch(() => null);
-
-  if (resource === "clients") {
-    const parsed = clientSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات العميل." }, { status: 400 });
-    const client = await db.workspaceClient.create({ data: { workspaceId, ...parsed.data } });
-    return NextResponse.json({ client }, { status: 201 });
-  }
-  if (resource === "projects") {
-    const parsed = projectSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات المشروع." }, { status: 400 });
-    if (parsed.data.clientId) {
-      const client = await db.workspaceClient.findFirst({ where: { id: parsed.data.clientId, workspaceId, archivedAt: null }, select: { id: true } });
-      if (!client) return NextResponse.json({ error: "العميل المحدد غير موجود في مساحة العمل." }, { status: 400 });
-    }
-    const project = await db.workspaceProject.create({
-      data: {
-        workspaceId,
-        name: parsed.data.name,
-        description: parsed.data.description,
-        budget: parsed.data.budget,
-        clientId: parsed.data.clientId,
-        dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined
-      },
-      include: { client: { select: { id: true, name: true } } }
-    });
-    return NextResponse.json({ project: { ...project, budget: Number(project.budget) } }, { status: 201 });
   }
   return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
 }
