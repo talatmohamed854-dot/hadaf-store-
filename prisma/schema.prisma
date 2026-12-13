@@ -225,7 +225,7 @@ model WorkspaceInvoice {
   status      String   @default("SENT")
   dueDate     DateTime?
   workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  client      WorkspaceClient @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  client      WorkspaceClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
   payments    WorkspacePayment[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
