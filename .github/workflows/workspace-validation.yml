@@ -1,0 +1,78 @@
+name: Workspace integration validation
+
+on:
+  push:
+    branches:
+      - integration/freelancer-business-manager
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workspace-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Prisma, TypeScript, lint, tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hadaf_ci
+          POSTGRES_PASSWORD: hadaf_ci
+          POSTGRES_DB: hadaf_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hadaf_ci -d hadaf_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
+      AUTH_SECRET: ci-only-secret-value-at-least-32-characters-long
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Build schema SQL for a disposable database
+        run: npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/hadaf-schema.sql
+
+      - name: Apply schema to disposable PostgreSQL
+        run: psql "postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci" -v ON_ERROR_STOP=1 -f /tmp/hadaf-schema.sql
+
+      - name: Verify database schema is reachable
+        run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build

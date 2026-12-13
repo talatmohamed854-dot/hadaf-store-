@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+enum ProjectStatus {
+  LEAD
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  PAID
+  OVERDUE
+  CANCELLED
+}
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+enum ExpenseStatus {
+  PENDING
+  PAID
+}
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  SAR
+  AED
+  SDG
+  EGP
+}
+enum SubscriptionPlan {
+  BUSINESS_MONTHLY
+  BUSINESS_AI_MONTHLY
+}
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String?
+  passwordHash String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  Membership[]
+  invitationsCreated WorkspaceInvitation[]
+  auditLogs       AuditLog[]
+}
+model Workspace {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  currency     CurrencyCode @default(USD)
+  timezone     String       @default("UTC")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  Membership[]
+  clients      Client[]
+  projects     Project[]
+  invoices     Invoice[]
+  payments     Payment[]
+  expenses     Expense[]
+  subscription Subscription?
+  invitations  WorkspaceInvitation[]
+  auditLogs    AuditLog[]
+}
+model Membership {
+  id          String        @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([userId, workspaceId])
+  @@index([workspaceId, role])
+}
+model Client {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  email       String?
+  phone       String?
+  company     String?
+  notes       String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  projects    Project[]
+  invoices    Invoice[]
+  @@index([workspaceId, name])
+}
+model Project {
+  id          String        @id @default(cuid())
+  workspaceId String
+  clientId    String?
+  name        String
+  description String?
+  status      ProjectStatus @default(LEAD)
+  budget      Decimal       @default(0) @db.Decimal(14, 2)
+  startDate   DateTime?
+  dueDate     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  client      Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  invoices    Invoice[]
+  @@index([workspaceId, status])
+  @@index([workspaceId, dueDate])
+}
+model Invoice {
+  id          String        @id @default(cuid())
+  workspaceId String
+  clientId    String
+  projectId   String?
+  number      String
+  status      InvoiceStatus @default(DRAFT)
+  currency    CurrencyCode  @default(USD)
+  subtotal    Decimal       @db.Decimal(14, 2)
+  tax         Decimal       @default(0) @db.Decimal(14, 2)
+  total       Decimal       @db.Decimal(14, 2)
+  dueDate     DateTime?
+  issuedAt    DateTime?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  client      Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project     Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  payments    Payment[]
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status, dueDate])
+}
+model Payment {
+  id          String        @id @default(cuid())
+  workspaceId String
+  invoiceId   String?
+  amount      Decimal       @db.Decimal(14, 2)
+  currency    CurrencyCode  @default(USD)
+  method      PaymentMethod @default(OTHER)
+  reference   String?
+  paidAt      DateTime      @default(now())
+  note        String?
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoice     Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  @@index([workspaceId, paidAt])
+  @@index([workspaceId, invoiceId])
+}
+model Expense {
+  id          String        @id @default(cuid())
+  workspaceId String
+  title       String
+  category    String
+  amount      Decimal       @db.Decimal(14, 2)
+  currency    CurrencyCode  @default(USD)
+  status      ExpenseStatus @default(PAID)
+  spentAt     DateTime      @default(now())
+  vendor      String?
+  note        String?
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, spentAt])
+  @@index([workspaceId, category])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  workspaceId            String             @unique
+  plan                   SubscriptionPlan
+  status                 SubscriptionStatus @default(PENDING)
+  billingInterval        String             @default("MONTHLY")
+  currency               CurrencyCode       @default(USD)
+  price                  Decimal            @db.Decimal(10, 2)
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  provider               String?
+  providerCustomerId     String?
+  providerSubscriptionId String?            @unique
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  workspace              Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([status, currentPeriodEnd])
+}
+
+
+model LoginThrottle {
+  key             String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  blockedUntil    DateTime?
+  updatedAt       DateTime @updatedAt
+
+  @@index([blockedUntil])
+  @@index([updatedAt])
+}
+
+model WorkspaceInvitation {
+  id             String        @id @default(cuid())
+  workspaceId    String
+  email          String
+  role           WorkspaceRole @default(MEMBER)
+  tokenHash      String        @unique
+  createdByUserId String
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  workspace      Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy      User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, email, acceptedAt])
+  @@index([expiresAt])
+}
+
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  actorUserId String
+  action      String
+  targetType  String
+  targetId    String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor       User      @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, createdAt])
+  @@index([actorUserId, createdAt])
+}
