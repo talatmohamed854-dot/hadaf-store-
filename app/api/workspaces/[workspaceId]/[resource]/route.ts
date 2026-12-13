@@ -170,26 +170,56 @@ export async function POST(request: Request, context: Context) {
     const parsed = paymentSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات الدفعة." }, { status: 400 });
     if (parsed.data.invoiceId) {
-      const invoice = await db.workspaceInvoice.findFirst({
-        where: { id: parsed.data.invoiceId, workspaceId, currency: parsed.data.currency, status: { not: "CANCELLED" } },
-        include: { payments: { select: { amount: true } } }
-      });
-      if (!invoice) return NextResponse.json({ error: "الفاتورة غير موجودة أو عملتها لا تطابق عملة الدفعة." }, { status: 400 });
-      const alreadyPaid = invoice.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      const remaining = Math.max(0, Number(invoice.total) - alreadyPaid);
-      if (parsed.data.amount > remaining + 0.000001) return NextResponse.json({ error: "قيمة الدفعة تتجاوز المبلغ المتبقي على الفاتورة." }, { status: 400 });
+      try {
+        const result = await db.$transaction(async tx => {
+          const invoice = await tx.workspaceInvoice.findFirst({
+            where: { id: parsed.data.invoiceId, workspaceId, currency: parsed.data.currency, status: { not: "CANCELLED" } }
+          });
+          if (!invoice) return { error: "الفاتورة غير موجودة أو عملتها لا تطابق عملة الدفعة." as const };
+          const paidAggregate = await tx.workspacePayment.aggregate({
+            where: { invoiceId: invoice.id },
+            _sum: { amount: true }
+          });
+          const alreadyPaid = Number(paidAggregate._sum.amount ?? 0);
+          const remaining = Math.max(0, Number(invoice.total) - alreadyPaid);
+          if (parsed.data.amount > remaining + 0.000001) {
+            return { error: "قيمة الدفعة تتجاوز المبلغ المتبقي على الفاتورة." as const };
+          }
+          const payment = await tx.workspacePayment.create({
+            data: { workspaceId, invoiceId: invoice.id, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note }
+          });
+          const newPaid = alreadyPaid + parsed.data.amount;
+          await tx.workspaceInvoice.update({
+            where: { id: invoice.id },
+            data: { status: newPaid >= Number(invoice.total) - 0.000001 ? "PAID" : "PARTIAL" }
+          });
+          await tx.workspaceAuditLog.create({
+            data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { invoiceId: invoice.id, currency: payment.currency, amount: Number(payment.amount) } }
+          });
+          return { payment };
+        }, { isolationLevel: "Serializable" });
+        if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
+        return NextResponse.json({ payment: { ...result.payment, amount: Number(result.payment.amount) } }, { status: 201 });
+      } catch (error) {
+        const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+        if (code === "P2034") return NextResponse.json({ error: "تزامنت دفعة أخرى مع هذه العملية. أعد المحاولة بعد تحديث الفاتورة." }, { status: 409 });
+        return NextResponse.json({ error: "تعذر تسجيل الدفعة بأمان. حاول مجدداً." }, { status: 500 });
+      }
+    }
+    try {
       const payment = await db.$transaction(async tx => {
-        const created = await tx.workspacePayment.create({ data: { workspaceId, invoiceId: invoice.id, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note } });
-        const newPaid = alreadyPaid + parsed.data.amount;
-        await tx.workspaceInvoice.update({ where: { id: invoice.id }, data: { status: newPaid >= Number(invoice.total) - 0.000001 ? "PAID" : "PARTIAL" } });
+        const created = await tx.workspacePayment.create({
+          data: { workspaceId, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note }
+        });
+        await tx.workspaceAuditLog.create({
+          data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: created.id, details: { currency: created.currency, amount: Number(created.amount), standalone: true } }
+        });
         return created;
       });
-      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { invoiceId: invoice.id, currency: payment.currency, amount: Number(payment.amount) } } });
-    return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
+      return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
+    } catch {
+      return NextResponse.json({ error: "تعذر تسجيل الدفعة." }, { status: 500 });
     }
-    const payment = await db.workspacePayment.create({ data: { workspaceId, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note } });
-    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { currency: payment.currency, amount: Number(payment.amount), standalone: true } } });
-    return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
   }
   if (resource === "expenses") {
     const parsed = expenseSchema.safeParse(body);
