@@ -287,6 +287,7 @@ model WorkspaceAuditLog {
   id          String   @id @default(cuid())
   workspaceId String
   actorUserId String
+  actorEmail  String
   action      String
   targetType  String
   targetId    String?
