@@ -13,7 +13,7 @@ async function authorizedWorkspace(workspaceId: string) {
     select: { workspaceId: true, role: true }
   });
   if (!membership) return { response: NextResponse.json({ error: "لا تملك صلاحية الوصول إلى مساحة العمل هذه." }, { status: 404 }) };
-  return { membership };
+  return { membership, user };
 }
 
 const clientSchema = z.object({
@@ -131,6 +131,7 @@ export async function POST(request: Request, context: Context) {
     const parsed = clientSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات العميل." }, { status: 400 });
     const client = await db.workspaceClient.create({ data: { workspaceId, ...parsed.data } });
+    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "CLIENT_CREATED", targetType: "CLIENT", targetId: client.id, details: { name: client.name } } });
     return NextResponse.json({ client }, { status: 201 });
   }
   if (resource === "projects") {
@@ -144,6 +145,7 @@ export async function POST(request: Request, context: Context) {
       data: { workspaceId, name: parsed.data.name, description: parsed.data.description, budget: parsed.data.budget, clientId: parsed.data.clientId, dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined },
       include: { client: { select: { id: true, name: true } } }
     });
+    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PROJECT_CREATED", targetType: "PROJECT", targetId: project.id, details: { name: project.name, clientId: project.clientId } } });
     return NextResponse.json({ project: { ...project, budget: Number(project.budget) } }, { status: 201 });
   }
   if (resource === "invoices") {
@@ -158,6 +160,7 @@ export async function POST(request: Request, context: Context) {
         data: { workspaceId, clientId: parsed.data.clientId, number: parsed.data.number, subtotal: parsed.data.subtotal, tax: parsed.data.tax, total, currency: parsed.data.currency, status: "SENT", dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate + "T00:00:00.000Z") : undefined },
         include: { client: { select: { id: true, name: true } }, payments: true }
       });
+      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "INVOICE_CREATED", targetType: "INVOICE", targetId: invoice.id, details: { number: invoice.number, currency: invoice.currency, total: Number(invoice.total) } } });
       return NextResponse.json({ invoice: { ...invoice, subtotal: Number(invoice.subtotal), tax: Number(invoice.tax), total: Number(invoice.total) } }, { status: 201 });
     } catch {
       return NextResponse.json({ error: "تعذر إنشاء الفاتورة؛ تحقق من رقمها وحاول مجدداً." }, { status: 409 });
@@ -181,7 +184,9 @@ export async function POST(request: Request, context: Context) {
         await tx.workspaceInvoice.update({ where: { id: invoice.id }, data: { status: newPaid >= Number(invoice.total) - 0.000001 ? "PAID" : "PARTIAL" } });
         return created;
       });
-      return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
+      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { invoiceId: invoice.id, currency: payment.currency, amount: Number(payment.amount) } } });
+      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { currency: payment.currency, amount: Number(payment.amount), standalone: true } } });
+    return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
     }
     const payment = await db.workspacePayment.create({ data: { workspaceId, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note } });
     return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
@@ -192,6 +197,7 @@ export async function POST(request: Request, context: Context) {
     const expense = await db.workspaceExpense.create({
       data: { workspaceId, title: parsed.data.title, category: parsed.data.category, amount: parsed.data.amount, currency: parsed.data.currency, status: parsed.data.status, spentAt: parsed.data.spentAt ? new Date(parsed.data.spentAt) : undefined, note: parsed.data.note }
     });
+    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "EXPENSE_CREATED", targetType: "EXPENSE", targetId: expense.id, details: { title: expense.title, currency: expense.currency, amount: Number(expense.amount) } } });
     return NextResponse.json({ expense: { ...expense, amount: Number(expense.amount) } }, { status: 201 });
   }
   return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
