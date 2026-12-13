@@ -153,6 +153,9 @@ model Workspace {
   members   WorkspaceMember[]
   clients   WorkspaceClient[]
   projects  WorkspaceProject[]
+  invoices  WorkspaceInvoice[]
+  payments  WorkspacePayment[]
+  expenses  WorkspaceExpense[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([ownerId, createdAt])
@@ -186,6 +189,7 @@ model WorkspaceClient {
   archivedAt  DateTime?
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   projects    WorkspaceProject[]
+  invoices    WorkspaceInvoice[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   @@index([workspaceId, archivedAt, createdAt])
@@ -206,4 +210,58 @@ model WorkspaceProject {
   updatedAt   DateTime  @updatedAt
   @@index([workspaceId, status, createdAt])
   @@index([clientId])
+}
+
+
+model WorkspaceInvoice {
+  id          String   @id @default(cuid())
+  workspaceId String
+  clientId    String
+  number      String
+  currency    String   @default("USD")
+  subtotal    Decimal  @db.Decimal(12, 2)
+  tax         Decimal  @default(0) @db.Decimal(12, 2)
+  total       Decimal  @db.Decimal(12, 2)
+  status      String   @default("SENT")
+  dueDate     DateTime?
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  client      WorkspaceClient @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  payments    WorkspacePayment[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status, createdAt])
+  @@index([clientId])
+}
+
+model WorkspacePayment {
+  id          String   @id @default(cuid())
+  workspaceId String
+  invoiceId   String?
+  amount      Decimal  @db.Decimal(12, 2)
+  currency    String   @default("USD")
+  method      String   @default("OTHER")
+  note        String?  @db.Text
+  paidAt      DateTime @default(now())
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invoice     WorkspaceInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  @@index([workspaceId, currency, paidAt])
+  @@index([invoiceId])
+}
+
+model WorkspaceExpense {
+  id          String   @id @default(cuid())
+  workspaceId String
+  title       String
+  category    String
+  amount      Decimal  @db.Decimal(12, 2)
+  currency    String   @default("USD")
+  status      String   @default("PAID")
+  spentAt     DateTime @default(now())
+  note        String?  @db.Text
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([workspaceId, currency, spentAt])
 }
