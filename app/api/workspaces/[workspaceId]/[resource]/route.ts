@@ -130,8 +130,11 @@ export async function POST(request: Request, context: Context) {
   if (resource === "clients") {
     const parsed = clientSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات العميل." }, { status: 400 });
-    const client = await db.workspaceClient.create({ data: { workspaceId, ...parsed.data } });
-    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "CLIENT_CREATED", targetType: "CLIENT", targetId: client.id, details: { name: client.name } } });
+    const client = await db.$transaction(async tx => {
+      const created = await tx.workspaceClient.create({ data: { workspaceId, ...parsed.data } });
+      await tx.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "CLIENT_CREATED", targetType: "CLIENT", targetId: created.id, details: { name: created.name } } });
+      return created;
+    });
     return NextResponse.json({ client }, { status: 201 });
   }
   if (resource === "projects") {
@@ -141,11 +144,14 @@ export async function POST(request: Request, context: Context) {
       const client = await db.workspaceClient.findFirst({ where: { id: parsed.data.clientId, workspaceId, archivedAt: null }, select: { id: true } });
       if (!client) return NextResponse.json({ error: "العميل المحدد غير موجود في مساحة العمل." }, { status: 400 });
     }
-    const project = await db.workspaceProject.create({
-      data: { workspaceId, name: parsed.data.name, description: parsed.data.description, budget: parsed.data.budget, clientId: parsed.data.clientId, dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined },
-      include: { client: { select: { id: true, name: true } } }
+    const project = await db.$transaction(async tx => {
+      const created = await tx.workspaceProject.create({
+        data: { workspaceId, name: parsed.data.name, description: parsed.data.description, budget: parsed.data.budget, clientId: parsed.data.clientId, dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined },
+        include: { client: { select: { id: true, name: true } } }
+      });
+      await tx.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PROJECT_CREATED", targetType: "PROJECT", targetId: created.id, details: { name: created.name, clientId: created.clientId } } });
+      return created;
     });
-    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PROJECT_CREATED", targetType: "PROJECT", targetId: project.id, details: { name: project.name, clientId: project.clientId } } });
     return NextResponse.json({ project: { ...project, budget: Number(project.budget) } }, { status: 201 });
   }
   if (resource === "invoices") {
@@ -156,11 +162,14 @@ export async function POST(request: Request, context: Context) {
     const total = Math.round((parsed.data.subtotal + parsed.data.tax) * 100) / 100;
     if (!Number.isFinite(total) || total <= 0) return NextResponse.json({ error: "إجمالي الفاتورة غير صالح." }, { status: 400 });
     try {
-      const invoice = await db.workspaceInvoice.create({
-        data: { workspaceId, clientId: parsed.data.clientId, number: parsed.data.number, subtotal: parsed.data.subtotal, tax: parsed.data.tax, total, currency: parsed.data.currency, status: "SENT", dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate + "T00:00:00.000Z") : undefined },
-        include: { client: { select: { id: true, name: true } }, payments: true }
+      const invoice = await db.$transaction(async tx => {
+        const created = await tx.workspaceInvoice.create({
+          data: { workspaceId, clientId: parsed.data.clientId, number: parsed.data.number, subtotal: parsed.data.subtotal, tax: parsed.data.tax, total, currency: parsed.data.currency, status: "SENT", dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate + "T00:00:00.000Z") : undefined },
+          include: { client: { select: { id: true, name: true } }, payments: true }
+        });
+        await tx.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "INVOICE_CREATED", targetType: "INVOICE", targetId: created.id, details: { number: created.number, currency: created.currency, total: Number(created.total) } } });
+        return created;
       });
-      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "INVOICE_CREATED", targetType: "INVOICE", targetId: invoice.id, details: { number: invoice.number, currency: invoice.currency, total: Number(invoice.total) } } });
       return NextResponse.json({ invoice: { ...invoice, subtotal: Number(invoice.subtotal), tax: Number(invoice.tax), total: Number(invoice.total) } }, { status: 201 });
     } catch {
       return NextResponse.json({ error: "تعذر إنشاء الفاتورة؛ تحقق من رقمها وحاول مجدداً." }, { status: 409 });
@@ -224,10 +233,13 @@ export async function POST(request: Request, context: Context) {
   if (resource === "expenses") {
     const parsed = expenseSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "تحقق من بيانات المصروف." }, { status: 400 });
-    const expense = await db.workspaceExpense.create({
-      data: { workspaceId, title: parsed.data.title, category: parsed.data.category, amount: parsed.data.amount, currency: parsed.data.currency, status: parsed.data.status, spentAt: parsed.data.spentAt ? new Date(parsed.data.spentAt) : undefined, note: parsed.data.note }
+    const expense = await db.$transaction(async tx => {
+      const created = await tx.workspaceExpense.create({
+        data: { workspaceId, title: parsed.data.title, category: parsed.data.category, amount: parsed.data.amount, currency: parsed.data.currency, status: parsed.data.status, spentAt: parsed.data.spentAt ? new Date(parsed.data.spentAt) : undefined, note: parsed.data.note }
+      });
+      await tx.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "EXPENSE_CREATED", targetType: "EXPENSE", targetId: created.id, details: { title: created.title, currency: created.currency, amount: Number(created.amount) } } });
+      return created;
     });
-    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "EXPENSE_CREATED", targetType: "EXPENSE", targetId: expense.id, details: { title: expense.title, currency: expense.currency, amount: Number(expense.amount) } } });
     return NextResponse.json({ expense: { ...expense, amount: Number(expense.amount) } }, { status: 201 });
   }
   return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
