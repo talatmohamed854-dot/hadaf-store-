@@ -76,7 +76,7 @@ jobs:
           npx prisma migrate diff --from-empty --to-schema-datamodel /tmp/hadaf-pre-workspace.prisma --script > /tmp/hadaf-pre-workspace.sql
           createdb --host=127.0.0.1 --username=hadaf_ci hadaf_migration_ci
           psql "postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci" -v ON_ERROR_STOP=1 -f /tmp/hadaf-pre-workspace.sql
-          DATABASE_URL="postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public" npx prisma migrate deploy
+          DATABASE_URL="postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public" node scripts/deploy-migrations.mjs
           DATABASE_URL="postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public" npx prisma migrate status
 
       - name: TypeScript check
