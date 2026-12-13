@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         data: { acceptedAt: new Date() }
       });
       await tx.workspaceAuditLog.create({
-        data: { workspaceId: invitation.workspaceId, actorUserId: user.id, action: "INVITATION_ACCEPTED", targetType: "MEMBER", targetId: user.id, details: { email: user.email, role: invitation.role } }
+        data: { workspaceId: invitation.workspaceId, actorUserId: user.id, actorEmail: user.email, action: "INVITATION_ACCEPTED", targetType: "MEMBER", targetId: user.id, details: { email: user.email, role: invitation.role } }
       });
     });
   } catch {
