@@ -60,7 +60,7 @@ jobs:
         run: npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > /tmp/hadaf-schema.sql
 
       - name: Apply schema to disposable PostgreSQL
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /tmp/hadaf-schema.sql
+        run: psql "postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci" -v ON_ERROR_STOP=1 -f /tmp/hadaf-schema.sql
 
       - name: Verify database schema is reachable
         run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
