@@ -49,6 +49,7 @@ export async function POST(request: Request, context: Context) {
   }
   const parsed = inviteSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "بيانات الدعوة غير صالحة." }, { status: 400 });
+  if (result.membership.role !== "OWNER" && parsed.data.role === "ADMIN") return NextResponse.json({ error: "يمكن لمالك مساحة العمل فقط دعوة مدير جديد." }, { status: 403 });
   const email = parsed.data.email.toLowerCase();
   const existingUser = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (existingUser) {
