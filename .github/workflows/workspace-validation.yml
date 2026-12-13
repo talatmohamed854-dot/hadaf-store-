@@ -24,7 +24,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
       AUTH_SECRET: ci-only-secret-value-at-least-32-characters-long
-      NODE_ENV: test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
