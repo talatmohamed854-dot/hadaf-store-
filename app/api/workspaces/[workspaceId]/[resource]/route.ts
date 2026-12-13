@@ -81,7 +81,7 @@ export async function GET(_request: Request, context: Context) {
       include: { client: { select: { id: true, name: true } }, payments: { select: { amount: true } } },
       orderBy: { createdAt: "desc" }
     });
-    return NextResponse.json({ invoices: invoices.map(i => ({ ...i, subtotal: Number(i.subtotal), tax: Number(i.tax), total: Number(i.total), payments: i.payments.map(p => ({ amount: Number(p.amount) })) })) });
+    return NextResponse.json({ invoices: invoices.map(i => { const paid = i.payments.reduce((sum, p) => sum + Number(p.amount), 0); const overdue = i.status === "SENT" && i.dueDate && i.dueDate.getTime() < Date.now() && paid < Number(i.total); return { ...i, status: overdue ? "OVERDUE" : i.status, subtotal: Number(i.subtotal), tax: Number(i.tax), total: Number(i.total), payments: i.payments.map(p => ({ amount: Number(p.amount) })) }; }) });
   }
   if (resource === "payments") {
     const payments = await db.workspacePayment.findMany({
