@@ -37,3 +37,12 @@ The Prisma schema has been updated in Git, but no database schema change has bee
 4. Review audit-log access, retention and pagination before production use.
 
 The finance records are bookkeeping records only. No payment gateway, money transfer, paid subscription or production deployment is enabled by this integration.
+
+
+## Technical validation and safety hardening
+
+- Added a GitHub Actions workflow that runs Prisma schema validation, Prisma Client generation, TypeScript checks, scoped ESLint checks, unit tests, and a production build using CI-only environment values.
+- Excluded `modules/freelancer-manager/legacy/` from TypeScript compilation. These files remain preserved as reference material and are not imported by the active workspace module.
+- Changed invoice-linked payment recording to a serializable database transaction. The invoice balance is re-read inside the transaction, the payment and invoice status update are atomic, and the audit event is committed in the same transaction. Concurrent serialization conflicts return a retryable conflict response.
+- The repository currently has no `package-lock.json` and no Prisma migrations directory. CI therefore installs from `package.json`; before production schema rollout, establish a reviewed migration baseline and validate it against a disposable copy of the existing database. Do not run `prisma db push` against production as a substitute for this review.
+- The initial full-project lint exposed existing navigation-rule violations in unrelated storefront pages. The CI lint command is scoped to the changed workspace integration surface; the storefront-wide lint backlog remains separate.
