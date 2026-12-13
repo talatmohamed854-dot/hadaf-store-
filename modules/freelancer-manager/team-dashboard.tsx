@@ -11,7 +11,8 @@ const actionName = (action: string) => ({
   INVITATION_CREATED: "إنشاء دعوة",
   INVITATION_ACCEPTED: "قبول دعوة",
   MEMBER_ROLE_CHANGED: "تغيير صلاحية عضو",
-  MEMBER_REMOVED: "إزالة عضو"
+  MEMBER_REMOVED: "إزالة عضو",
+  INVITATION_REVOKED: "إلغاء دعوة"
 } as Record<string,string>)[action] ?? action;
 
 export default function TeamDashboard() {
@@ -84,6 +85,16 @@ export default function TeamDashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذرت إزالة العضو"); }
   }
 
+  async function revokeInvitation(invitation: Invitation) {
+    if (!window.confirm("هل تريد إلغاء الدعوة المرسلة إلى " + invitation.email + "؟")) return;
+    try {
+      const response = await fetch("/api/workspaces/" + encodeURIComponent(workspaceId) + "/team/invitations/" + encodeURIComponent(invitation.id), { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر إلغاء الدعوة");
+      setNotice("تم إلغاء الدعوة."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر إلغاء الدعوة"); }
+  }
+
   async function copyInvite() {
     try { await navigator.clipboard.writeText(invitePath); setNotice("تم نسخ رابط الدعوة."); }
     catch { setNotice("تعذر النسخ التلقائي؛ انسخ الرابط يدوياً."); }
@@ -107,7 +118,7 @@ export default function TeamDashboard() {
         {!data.members.length && <tr><td colSpan={4}>لا يوجد أعضاء.</td></tr>}
       </tbody></table></div>
       <h3>الدعوات المعلّقة ({data.invitations.length})</h3>
-      <div className="workspace-table-wrap"><table><thead><tr><th>البريد</th><th>الصلاحية</th><th>تنتهي في</th></tr></thead><tbody>{data.invitations.map(inv => <tr key={inv.id}><td dir="ltr">{inv.email}</td><td>{roleName(inv.role)}</td><td>{new Date(inv.expiresAt).toLocaleDateString("ar")}</td></tr>)}{!data.invitations.length && <tr><td colSpan={3}>لا توجد دعوات معلّقة.</td></tr>}</tbody></table></div>
+      <div className="workspace-table-wrap"><table><thead><tr><th>البريد</th><th>الصلاحية</th><th>تنتهي في</th><th>إجراء</th></tr></thead><tbody>{data.invitations.map(inv => <tr key={inv.id}><td dir="ltr">{inv.email}</td><td>{roleName(inv.role)}</td><td>{new Date(inv.expiresAt).toLocaleDateString("ar")}</td><td><button type="button" onClick={() => void revokeInvitation(inv)}>إلغاء الدعوة</button></td></tr>)}{!data.invitations.length && <tr><td colSpan={4}>لا توجد دعوات معلّقة.</td></tr>}</tbody></table></div>
       {(role === "OWNER" || role === "ADMIN") && <><h3>سجل أنشطة الفريق</h3><div className="workspace-table-wrap"><table><thead><tr><th>النشاط</th><th>المنفذ</th><th>التاريخ</th></tr></thead><tbody>{data.auditLogs.map(log => <tr key={log.id}><td>{actionName(log.action)}</td><td>{log.actorEmail}</td><td>{new Date(log.createdAt).toLocaleString("ar")}</td></tr>)}{!data.auditLogs.length && <tr><td colSpan={3}>لا توجد أنشطة مسجلة بعد.</td></tr>}</tbody></table></div></>}
     </>}
     <p className="finance-disclaimer">لا يرسل النظام بريداً إلكترونياً تلقائياً حالياً. أنشئ رابط الدعوة وشاركه فقط مع الشخص المقصود.</p>
