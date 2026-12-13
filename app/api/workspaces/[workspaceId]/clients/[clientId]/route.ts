@@ -18,5 +18,6 @@ export async function DELETE(_request: Request, context: Context) {
     data: { archivedAt: new Date() }
   });
   if (!result.count) return NextResponse.json({ error: "العميل غير موجود." }, { status: 404 });
+  await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: user.id, actorEmail: user.email, action: "CLIENT_ARCHIVED", targetType: "CLIENT", targetId: clientId } });
   return NextResponse.json({ success: true });
 }
