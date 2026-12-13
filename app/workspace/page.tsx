@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import "./workspace.css";
 import WorkspaceDashboard from "@/modules/freelancer-manager/workspace-dashboard";
+import FinanceDashboard from "@/modules/freelancer-manager/finance-dashboard";
 
 const modules = [
   { title: "العملاء", description: "ملفات العملاء وبيانات التواصل وسجل التعامل.", status: "ضمن المرحلة الأولى" },
   { title: "المشروعات", description: "متابعة المشروعات والحالات والميزانيات والمواعيد.", status: "ضمن المرحلة الأولى" },
-  { title: "الفواتير", description: "إنشاء الفواتير ومتابعة المستحقات.", status: "مرحلة لاحقة" },
-  { title: "المدفوعات والمصروفات", description: "تسجيل الحركة المالية وعرضها حسب العملة.", status: "مرحلة لاحقة" },
-  { title: "التقارير", description: "ملخص الإيرادات والمستحقات والمصروفات.", status: "مرحلة لاحقة" },
+  { title: "الفواتير", description: "إنشاء الفواتير ومتابعة المستحقات.", status: "تم بناء الواجهة وواجهات API" },
+  { title: "المدفوعات والمصروفات", description: "تسجيل الحركة المالية وعرضها حسب العملة.", status: "تم بناء الواجهة وواجهات API" },
+  { title: "التقارير", description: "ملخص الإيرادات والمستحقات والمصروفات.", status: "تم بناء الواجهة وواجهات API" },
   { title: "الفريق والصلاحيات", description: "أعضاء مساحة العمل والأدوار وسجل التدقيق.", status: "مرحلة لاحقة" },
 ];
 
@@ -31,6 +32,7 @@ export default async function WorkspacePage() {
       </section>
       <section className="workspace-modules">
         <WorkspaceDashboard />
+        <FinanceDashboard />
         <div className="workspace-section-title"><div><span>WORKSPACE TOOLS</span><h2>وحدات إدارة الأعمال</h2></div><small>إعادة البناء المرحلية</small></div>
         <div className="workspace-grid">
           {modules.map((item) => <article className="workspace-card" key={item.title}>
