@@ -16,6 +16,9 @@ The `legacy/` folder preserves the original dashboard, client/project and financ
 - Added membership-checked APIs to create and list invoices, record payments, list expenses and calculate currency-separated reports.
 - Invoice payments are checked against the invoice currency and outstanding balance; linked invoice status is updated to partial or paid.
 - Added an interactive finance dashboard for invoice, payment, expense and report records.
+- Added workspace team management with email-bound invitations, invitation acceptance and revocation, role changes, member removal, and an audit trail for team actions.
+- Invitations are stored as token hashes, expire after seven days, and can only be accepted by a signed-in account whose email matches the invited address. The invitation link is shown for manual sharing because no email provider is configured.
+- Team role rules prevent admins from changing administrator roles or removing the workspace owner; only the owner can grant administrator access.
 - Reports do not perform foreign-exchange conversion; figures remain grouped by currency.
 - The API derives the user from the store session and checks workspace membership for every workspace-scoped operation.
 
