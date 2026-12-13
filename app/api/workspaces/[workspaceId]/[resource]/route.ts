@@ -185,10 +185,10 @@ export async function POST(request: Request, context: Context) {
         return created;
       });
       await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { invoiceId: invoice.id, currency: payment.currency, amount: Number(payment.amount) } } });
-      await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { currency: payment.currency, amount: Number(payment.amount), standalone: true } } });
     return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
     }
     const payment = await db.workspacePayment.create({ data: { workspaceId, amount: parsed.data.amount, currency: parsed.data.currency, method: parsed.data.method, note: parsed.data.note } });
+    await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: access.user.id, actorEmail: access.user.email, action: "PAYMENT_RECORDED", targetType: "PAYMENT", targetId: payment.id, details: { currency: payment.currency, amount: Number(payment.amount), standalone: true } } });
     return NextResponse.json({ payment: { ...payment, amount: Number(payment.amount) } }, { status: 201 });
   }
   if (resource === "expenses") {
