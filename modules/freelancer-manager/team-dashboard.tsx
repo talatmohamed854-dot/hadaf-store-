@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Member = { id: string; userId: string; email: string; role: "OWNER" | "ADMIN" | "MEMBER"; createdAt: string };
 type Invitation = { id: string; email: string; role: "ADMIN" | "MEMBER"; expiresAt: string; createdAt: string };
-type Audit = { id: string; actorUserId: string; action: string; targetType: string; targetId: string | null; details: unknown; createdAt: string };
+type Audit = { id: string; actorUserId: string; actorEmail: string; action: string; targetType: string; targetId: string | null; details: unknown; createdAt: string };
 type TeamData = { members: Member[]; invitations: Invitation[]; auditLogs: Audit[] };
 const roleName = (role: string) => ({ OWNER: "المالك", ADMIN: "مدير", MEMBER: "عضو" } as Record<string,string>)[role] ?? role;
 const actionName = (action: string) => ({
@@ -108,7 +108,7 @@ export default function TeamDashboard() {
       </tbody></table></div>
       <h3>الدعوات المعلّقة ({data.invitations.length})</h3>
       <div className="workspace-table-wrap"><table><thead><tr><th>البريد</th><th>الصلاحية</th><th>تنتهي في</th></tr></thead><tbody>{data.invitations.map(inv => <tr key={inv.id}><td dir="ltr">{inv.email}</td><td>{roleName(inv.role)}</td><td>{new Date(inv.expiresAt).toLocaleDateString("ar")}</td></tr>)}{!data.invitations.length && <tr><td colSpan={3}>لا توجد دعوات معلّقة.</td></tr>}</tbody></table></div>
-      {(role === "OWNER" || role === "ADMIN") && <><h3>سجل أنشطة الفريق</h3><div className="workspace-table-wrap"><table><thead><tr><th>النشاط</th><th>المنفذ</th><th>التاريخ</th></tr></thead><tbody>{data.auditLogs.map(log => <tr key={log.id}><td>{actionName(log.action)}</td><td>{log.actorUserId.slice(0,8)}</td><td>{new Date(log.createdAt).toLocaleString("ar")}</td></tr>)}{!data.auditLogs.length && <tr><td colSpan={3}>لا توجد أنشطة مسجلة بعد.</td></tr>}</tbody></table></div></>}
+      {(role === "OWNER" || role === "ADMIN") && <><h3>سجل أنشطة الفريق</h3><div className="workspace-table-wrap"><table><thead><tr><th>النشاط</th><th>المنفذ</th><th>التاريخ</th></tr></thead><tbody>{data.auditLogs.map(log => <tr key={log.id}><td>{actionName(log.action)}</td><td>{log.actorEmail}</td><td>{new Date(log.createdAt).toLocaleString("ar")}</td></tr>)}{!data.auditLogs.length && <tr><td colSpan={3}>لا توجد أنشطة مسجلة بعد.</td></tr>}</tbody></table></div></>}
     </>}
     <p className="finance-disclaimer">لا يرسل النظام بريداً إلكترونياً تلقائياً حالياً. أنشئ رابط الدعوة وشاركه فقط مع الشخص المقصود.</p>
   </section>;
