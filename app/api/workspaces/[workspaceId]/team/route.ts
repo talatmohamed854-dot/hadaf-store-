@@ -63,7 +63,7 @@ export async function POST(request: Request, context: Context) {
     update: { role: parsed.data.role, tokenHash: hash(rawToken), expiresAt, acceptedAt: null }
   });
   await db.workspaceAuditLog.create({
-    data: { workspaceId, actorUserId: result.user.id, action: "INVITATION_CREATED", targetType: "INVITATION", targetId: invitation.id, details: { email, role: parsed.data.role } }
+    data: { workspaceId, actorUserId: result.user.id, actorEmail: result.user.email, action: "INVITATION_CREATED", targetType: "INVITATION", targetId: invitation.id, details: { email, role: parsed.data.role } }
   });
   return NextResponse.json({
     invitation: { id: invitation.id, email, role: invitation.role, expiresAt },
