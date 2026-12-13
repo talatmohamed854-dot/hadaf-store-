@@ -34,7 +34,7 @@ export async function PATCH(request: Request, context: Context) {
   }
   const updated = await db.workspaceMember.update({ where: { id: memberId }, data: { role: parsed.data.role }, include: { user: { select: { email: true } } } });
   await db.workspaceAuditLog.create({
-    data: { workspaceId, actorUserId: auth.user.id, action: "MEMBER_ROLE_CHANGED", targetType: "MEMBER", targetId: target.userId, details: { email: updated.user.email, from: target.role, to: updated.role } }
+    data: { workspaceId, actorUserId: auth.user.id, actorEmail: auth.user.email, action: "MEMBER_ROLE_CHANGED", targetType: "MEMBER", targetId: target.userId, details: { email: updated.user.email, from: target.role, to: updated.role } }
   });
   return NextResponse.json({ member: { id: updated.id, email: updated.user.email, role: updated.role } });
 }
@@ -51,7 +51,7 @@ export async function DELETE(_request: Request, context: Context) {
   }
   await db.$transaction(async tx => {
     await tx.workspaceAuditLog.create({
-      data: { workspaceId, actorUserId: auth.user.id, action: "MEMBER_REMOVED", targetType: "MEMBER", targetId: target.userId, details: { email: target.user.email, role: target.role } }
+      data: { workspaceId, actorUserId: auth.user.id, actorEmail: auth.user.email, action: "MEMBER_REMOVED", targetType: "MEMBER", targetId: target.userId, details: { email: target.user.email, role: target.role } }
     });
     await tx.workspaceMember.delete({ where: { id: memberId } });
   });
