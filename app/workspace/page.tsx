@@ -5,6 +5,7 @@ import "./workspace.css";
 import WorkspaceDashboard from "@/modules/freelancer-manager/workspace-dashboard";
 import FinanceDashboard from "@/modules/freelancer-manager/finance-dashboard";
 import TeamDashboard from "@/modules/freelancer-manager/team-dashboard";
+import SettingsDashboard from "@/modules/freelancer-manager/settings-dashboard";
 
 const modules = [
   { title: "العملاء", description: "ملفات العملاء وبيانات التواصل وسجل التعامل.", status: "ضمن المرحلة الأولى" },
@@ -13,6 +14,7 @@ const modules = [
   { title: "المدفوعات والمصروفات", description: "تسجيل الحركة المالية وعرضها حسب العملة.", status: "تم بناء الواجهة وواجهات API" },
   { title: "التقارير", description: "ملخص الإيرادات والمستحقات والمصروفات.", status: "تم بناء الواجهة وواجهات API" },
   { title: "الفريق والصلاحيات", description: "دعوات الأعضاء والأدوار وسجل أنشطة الفريق.", status: "تم بناء الواجهة وواجهات API" },
+  { title: "إعدادات مساحة العمل", description: "تحديث اسم مساحة العمل والعملة الافتراضية.", status: "تم بناء الواجهة وواجهات API" },
 ];
 
 export default async function WorkspacePage() {
@@ -35,6 +37,7 @@ export default async function WorkspacePage() {
         <WorkspaceDashboard />
         <FinanceDashboard />
         <TeamDashboard />
+        <SettingsDashboard />
         <div className="workspace-section-title"><div><span>WORKSPACE TOOLS</span><h2>وحدات إدارة الأعمال</h2></div><small>إعادة البناء المرحلية</small></div>
         <div className="workspace-grid">
           {modules.map((item) => <article className="workspace-card" key={item.title}>
