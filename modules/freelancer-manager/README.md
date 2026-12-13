@@ -10,22 +10,25 @@ The `legacy/` folder preserves the original dashboard, client/project and financ
 
 - Added workspace, membership, client and project models to the store's active `prisma/schema.prisma`.
 - Added authenticated workspace listing and creation at `/api/workspaces`.
-- Added membership-checked client/project list and create endpoints.
-- Added client archival scoped to both workspace and client IDs.
+- Added membership-checked client/project list and create endpoints, plus client archival.
 - Added a live clients/projects dashboard at `/workspace`, using the store's `getSessionUser()` session.
-- The API never trusts a browser-supplied user ID. It resolves the current user from the signed store session and verifies workspace membership for each workspace-scoped request.
-- The original store schema and authentication implementation remain in place.
+- Added workspace invoice, payment and expense models.
+- Added membership-checked APIs to create and list invoices, record payments, list expenses and calculate currency-separated reports.
+- Invoice payments are checked against the invoice currency and outstanding balance; linked invoice status is updated to partial or paid.
+- Added an interactive finance dashboard for invoice, payment, expense and report records.
+- Reports do not perform foreign-exchange conversion; figures remain grouped by currency.
+- The API derives the user from the store session and checks workspace membership for every workspace-scoped operation.
 
 ## Required before runtime use
 
-The schema has been updated in Git, but no database schema change has been applied. After reviewing and backing up the target database, a maintainer must run the project's Prisma schema deployment procedure (currently `npx prisma db push`) against a configured PostgreSQL database, then regenerate Prisma Client and run typecheck, lint, tests and production build. Do not apply this to a production database before review and backup.
+The Prisma schema has been updated in Git, but no database schema change has been applied. After reviewing and backing up a configured test database, a maintainer must run the project's Prisma schema deployment procedure, regenerate Prisma Client, and run typecheck, lint, tests and production build. Do not apply this to a production database before review and backup.
 
 ## Remaining integration stages
 
-1. Verify workspace/client/project persistence against a test database.
-2. Add project editing, status transitions and due-date editing.
-3. Rebuild invoices, recorded payments, expenses and financial reports.
+1. Verify all workspace and finance operations against a test database.
+2. Add editing, cancellation and export flows for invoices and expenses, with an audit trail.
+3. Add project status management and richer workspace reports.
 4. Add team invitations, roles and audit log.
-5. Add workspace settings and any subscription presentation only if needed.
+5. Add workspace settings and optional subscription presentation only if needed.
 
-The legacy subscription component is reference material only. No billing provider, paid subscription, external payment action or production deployment is enabled by this integration.
+The finance records are bookkeeping records only. No payment gateway, money transfer, paid subscription or production deployment is enabled by this integration.
