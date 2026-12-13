@@ -107,3 +107,5 @@
 .invitation-acceptance p{font-size:13px;line-height:1.9;color:#66736a}
 .invitation-acceptance button{margin:14px}
 @media(max-width:650px){.team-dashboard{padding:14px}.team-invite-form{display:grid;grid-template-columns:1fr}.team-invite-form label,.team-invite-form input,.team-invite-form select{width:100%}.team-invite-link{grid-template-columns:1fr}.team-invite-link strong{grid-column:auto}}
+
+.team-dashboard td button{border:1px solid #e8d4d0;border-radius:6px;padding:7px 10px;background:#fff;color:#9b463b;font:inherit;font-size:10px;cursor:pointer}
