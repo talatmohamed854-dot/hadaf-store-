@@ -151,6 +151,8 @@ model Workspace {
   ownerId   String
   owner     User     @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members   WorkspaceMember[]
+  invitations WorkspaceInvitation[]
+  auditLogs WorkspaceAuditLog[]
   clients   WorkspaceClient[]
   projects  WorkspaceProject[]
   invoices  WorkspaceInvoice[]
@@ -264,4 +266,33 @@ model WorkspaceExpense {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   @@index([workspaceId, currency, spentAt])
+}
+
+
+model WorkspaceInvitation {
+  id          String        @id @default(cuid())
+  workspaceId String
+  email       String
+  role        WorkspaceRole @default(MEMBER)
+  tokenHash   String        @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, email])
+  @@index([workspaceId, expiresAt])
+}
+
+model WorkspaceAuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  actorUserId String
+  action      String
+  targetType  String
+  targetId    String?
+  details     Json?
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, createdAt])
+  @@index([actorUserId, createdAt])
 }
