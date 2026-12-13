@@ -1,33 +1,31 @@
 # HADAF Freelancer Manager — staged integration
 
-This folder contains the imported source material from the separate HADAF Freelancer Business Manager project.
+The separate Freelancer Manager project is being rebuilt inside HADAF Digital Store. The store remains the single application and owns authentication, customer accounts, orders, payments and downloads.
 
-## Imported source
+## Imported reference source
 
-- Dashboard shell and navigation
-- Client and project management panel
-- Invoice, payment, expense and reporting panel
-- Team management interface and audit-log presentation
-- Workspace settings and subscription presentation components
-- Workspace overview calculations and tenant-access helper
-- Original Prisma schema, retained as a migration reference only
-- Original dashboard stylesheet
+The `legacy/` folder preserves the original dashboard, client/project and finance panels, team/settings/subscription panels, overview logic, tenant helper, stylesheet and original Prisma schema. These files are reference-only and are not imported into the active runtime.
 
-## Important boundary
+## Implemented in the store branch
 
-These files are preserved under `legacy/` as source material. They are **not wired into the store runtime yet**. Do not import the legacy Prisma schema into the active store schema and do not restore its NextAuth configuration. The store continues to own authentication, customer accounts, orders, payments and downloads.
+- Added workspace, membership, client and project models to the store's active `prisma/schema.prisma`.
+- Added authenticated workspace listing and creation at `/api/workspaces`.
+- Added membership-checked client/project list and create endpoints.
+- Added client archival scoped to both workspace and client IDs.
+- Added a live clients/projects dashboard at `/workspace`, using the store's `getSessionUser()` session.
+- The API never trusts a browser-supplied user ID. It resolves the current user from the signed store session and verifies workspace membership for each workspace-scoped request.
+- The original store schema and authentication implementation remain in place.
 
-## Fresh implementation direction
+## Required before runtime use
 
-The new application should be rebuilt under `app/workspace` and `lib/workspace`, using the store's verified `getSessionUser()` identity. Add workspace tables to the store Prisma schema through a reviewed migration, preserving all existing store models. Every workspace API must derive the user ID from the server session and verify membership before reading or writing tenant data.
+The schema has been updated in Git, but no database schema change has been applied. After reviewing and backing up the target database, a maintainer must run the project's Prisma schema deployment procedure (currently `npx prisma db push`) against a configured PostgreSQL database, then regenerate Prisma Client and run typecheck, lint, tests and production build. Do not apply this to a production database before review and backup.
 
-## Staged feature order
+## Remaining integration stages
 
-1. Workspace creation, membership and server-side access checks.
-2. Clients and projects.
-3. Invoices, recorded payments and expenses.
-4. Reports and dashboard overview.
-5. Team invitations, roles and audit log.
-6. Settings and optional subscription UI only; no billing provider or paid activation.
+1. Verify workspace/client/project persistence against a test database.
+2. Add project editing, status transitions and due-date editing.
+3. Rebuild invoices, recorded payments, expenses and financial reports.
+4. Add team invitations, roles and audit log.
+5. Add workspace settings and any subscription presentation only if needed.
 
-The legacy subscription component is reference material only. No paid service, subscription, payment integration or production deployment is enabled by this import.
+The legacy subscription component is reference material only. No billing provider, paid subscription, external payment action or production deployment is enabled by this integration.
