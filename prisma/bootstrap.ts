@@ -17,9 +17,11 @@ async function main() {
       slug, name: 'Freelancer Business Manager', nameAr: 'مدير أعمال المستقل',
       description: 'A Google Sheets workspace for managing clients, projects, invoices, expenses and payment follow-ups. Includes a bilingual access and usage guide.',
       descriptionAr: 'نموذج Google Sheets لإدارة العملاء والمشاريع والفواتير والمصروفات ومتابعة مواعيد التحصيل، مع صفحة وصول وتعليمات باللغتين.',
-      priceCents: 1200, currency: 'USD', category: 'Templates', featured: true, active: true, fileKey: 'freelancer-business-manager-access.html',
+      priceCents: 1200, currency: 'USD', category: 'Templates', featured: true, active: true,
+      // Product delivery must be uploaded to private storage after bootstrap.
+      fileKey: null,
     } });
-    console.log('First product created');
+    console.log('First product created without a delivery file; upload its private file before enabling sales.');
   }
 }
 main().catch(e => { console.error('Bootstrap failed:', e.message); process.exit(1); }).finally(() => db.$disconnect());
