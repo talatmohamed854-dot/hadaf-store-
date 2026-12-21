@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import FluidNav from '@/components/FluidNav';
 
 const siteUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
 export const metadata: Metadata = {
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const plausible = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN; // optional privacy-friendly analytics
-  return <html lang="ar"><head>{plausible && <script defer data-domain={plausible} src="https://plausible.io/js/script.js" />}</head><body>{children}</body></html>;
+  return <html lang="ar"><head>{plausible && <script defer data-domain={plausible} src="https://plausible.io/js/script.js" />}</head><body>{children}<FluidNav /></body></html>;
 }

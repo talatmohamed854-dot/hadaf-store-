@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import AuthForm from '@/components/AuthForm';
+import AuthCard from '@/components/AuthCard';
 import { Lang, readLang } from '@/lib/i18n';
 
 type Order = { publicRef: string; status: string; currency: string; totalCents: number; createdAt: string; items: { quantity: number; product: { name: string; nameAr: string } }[] };
@@ -32,7 +32,7 @@ export default function AccountPage() {
   }
   return <main className="checkout-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><a href="/" className="checkout-brand">{lang === 'ar' ? '← متجر هدف' : '← HADAF Store'}</a>
     <div className="checkout-card">
-      {user === undefined ? <p>{s.loading}</p> : user === null ? <AuthForm lang={lang} onDone={u => { setUser(u); loadOrders(); }} /> : <>
+      {user === undefined ? <p>{s.loading}</p> : user === null ? <AuthCard lang={lang} onDone={u => { setUser(u); loadOrders(); }} /> : <>
         <div className="account-head"><div><div className="eyebrow">{user.email}</div><h1>{s.h1}</h1></div><button className="auth-switch" onClick={logout}>{s.out}</button></div>
         {user.role === 'ADMIN' && <p><a className="button primary" href="/admin">Admin dashboard ↗</a></p>}
         <h2>{s.orders}</h2>
