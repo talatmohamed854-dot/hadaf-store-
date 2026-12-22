@@ -256,3 +256,53 @@ footer{background:#233b2b}
 .detail-gallery-thumbs button:focus-visible{outline:3px solid var(--hadaf-leaf);outline-offset:3px}
 .detail-gallery-thumbs button:hover{transform:translateY(-2px)}
 @media(max-width:760px){.detail-gallery-main{min-height:220px}.detail-gallery-thumbs button{height:56px}}
+
+
+/* HADAF admin console — coherent merchant workspace */
+.admin-shell{max-width:1320px;padding:30px clamp(16px,3vw,42px) 76px;color:#26372d;background:linear-gradient(180deg,#f7f9f5 0,#fff 340px);min-height:100vh}
+.admin-head{position:relative;padding:12px 0 24px;margin-bottom:24px;border-bottom:1px solid #e3eae2}
+.admin-head .brand{display:flex;align-items:center;gap:9px;color:var(--hadaf-forest);font-size:22px;letter-spacing:.04em}
+.admin-head .brand:before{content:"H";display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e4eee5;color:var(--hadaf-forest);font-size:19px}
+.admin-head .brand span{margin:0 0 0 3px;padding:5px 8px;border-radius:999px;background:#edf4ed;color:#64806a;font-size:9px}
+.admin-head>span{display:flex;align-items:center;gap:10px;color:#758078;font-size:11px}
+.admin-head .auth-switch{padding:7px 10px;border:1px solid var(--hadaf-border);border-radius:8px;text-decoration:none}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;padding:6px;margin-bottom:22px;border:1px solid var(--hadaf-border);border-radius:12px;background:#f7f9f6;width:max-content;max-width:100%}
+.admin-tabs button{border:0;border-radius:8px;background:transparent;color:#657368;padding:10px 18px;font-size:11px;font-weight:700;transition:background .2s,color .2s}
+.admin-tabs button.on{background:var(--hadaf-forest);color:#fff;box-shadow:0 4px 12px rgba(41,75,54,.13)}
+.admin-message{padding:12px 15px;border:1px solid #dce9dd;border-radius:10px;background:#f1f7f1;color:#426d56;font-size:12px}
+.admin-panel{border:1px solid var(--hadaf-border);border-radius:16px;padding:clamp(16px,2.5vw,26px);box-shadow:0 10px 34px rgba(41,75,54,.055);background:#fff}
+.admin-panel h2{font-size:17px;color:#2b4432;letter-spacing:-.025em}
+.admin-panel h2 span{background:#edf4ed;color:#53745a;font-size:11px}
+.admin-grid{gap:16px}
+.admin-table-wrap{border:1px solid #edf1ec;border-radius:11px}
+.admin-table-wrap table{font-size:11px}
+.admin-table-wrap th,.admin-table-wrap td{padding:13px 12px;border-color:#edf1ec}
+.admin-table-wrap th{background:#f8faf7;color:#728075;font-size:9px;letter-spacing:.08em}
+.admin-table-wrap td{color:#39473d}
+.admin-table-wrap td small{color:#8b978d}
+.admin-filters{gap:7px;margin-bottom:15px}
+.admin-filters button{border:1px solid var(--hadaf-border);border-radius:999px;background:#fff;color:#68766b;padding:8px 13px;font-size:10px;font-weight:700}
+.admin-filters button.on{background:var(--hadaf-forest);color:#fff}
+.admin-actions button,.admin-btn{border:1px solid var(--hadaf-forest);border-radius:8px;background:var(--hadaf-forest);color:#fff;padding:9px 12px;font-size:10px;font-weight:700;transition:background .18s,transform .18s}
+.admin-actions button:hover,.admin-btn:hover{background:#203d2b;transform:translateY(-1px)}
+.admin-actions button.danger,.admin-btn.danger{background:#fff;color:#a14d43;border-color:#ead7d3}
+.admin-actions button.danger:hover,.admin-btn.danger:hover{background:#fff4f2}
+.admin-form{gap:14px}
+.admin-form label{color:#526257;font-size:11px}
+.admin-form input:not([type=checkbox]),.admin-form textarea{border:1px solid #dfe7de;border-radius:9px;background:#fcfdfb;padding:12px;color:#26372d;font-size:12px;transition:border-color .18s,box-shadow .18s}
+.admin-form input:focus,.admin-form textarea:focus{outline:0;border-color:#8eaa94;box-shadow:0 0 0 3px rgba(66,109,86,.1)}
+.admin-form small{color:#839087;line-height:1.6}
+.admin-check{display:flex!important;align-items:center;gap:9px}
+.admin-check input{accent-color:var(--hadaf-forest)}
+.admin-note{background:#fbf7ed;border-color:#eee1c4;color:#826b3f;font-size:11px}
+.admin-links code{background:#f5f8f4;border:1px solid #e5ece4;border-radius:8px;padding:10px;color:#4e6253}
+@media(max-width:760px){
+ .admin-shell{padding:18px 13px 50px}
+ .admin-head{align-items:flex-start;gap:12px}
+ .admin-head>span{flex-direction:column;align-items:flex-end;gap:3px}
+ .admin-tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ .admin-tabs button{padding:10px 7px}
+ .admin-panel{padding:15px;border-radius:13px}
+ .admin-table-wrap table{min-width:680px}
+ .admin-actions{flex-wrap:wrap}
+}
