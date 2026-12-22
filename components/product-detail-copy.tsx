@@ -19,6 +19,8 @@ export default function ProductDetailCopy({ productId, name, nameAr, description
   const [added, setAdded] = useState(false);
   const [cartCount, setCartCount] = useState(0);
 
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
   useEffect(() => {
     setLang(readLang());
     try {
