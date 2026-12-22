@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_STORE_URL || 'http://localhost:3000';
+const siteUrl = process.env.NEXT_PUBLIC_STORE_URL || 'https://hadaf-store.onrender.com';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'HADAF — أدوات رقمية للعمل الحر | Digital tools for freelancers', template: '%s — HADAF' },
