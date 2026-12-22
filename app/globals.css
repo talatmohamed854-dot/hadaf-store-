@@ -61,3 +61,27 @@
 .admin-form{display:grid;gap:12px}.admin-form label{display:grid;gap:6px;font-size:13px;font-weight:600}.admin-form input:not([type=checkbox]),.admin-form textarea{border:1px solid #d0d5dd;border-radius:10px;padding:11px 12px;font:inherit;width:100%}.admin-form small{font-weight:400;color:#667085}.admin-check{display:flex!important;align-items:center;gap:8px}
 .admin-panel+.admin-panel{margin-top:0}.admin-shell .admin-panel{margin-bottom:18px}
 .product-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),380px));justify-content:start}
+
+
+/* HADAF visual refinement — restrained motion and consistent brand accents */
+:root{--hadaf-deep:#294b36;--hadaf-green:#426d56;--hadaf-mint:#e8f0e9;--hadaf-cream:#f8f8f3;--hadaf-line:#e4e9e1}
+@keyframes hadaf-rise-in{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes hadaf-soft-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hero-copy{animation:hadaf-rise-in .65s ease-out both}
+.hero-art{animation:hadaf-rise-in .8s .08s ease-out both}
+.dashboard{animation:hadaf-soft-float 7s ease-in-out infinite}
+.float-note{animation:hadaf-rise-in .8s .2s ease-out both}
+.product-card{transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.product-card:hover{transform:translateY(-5px);border-color:#d4e1d5;box-shadow:0 18px 38px rgba(41,75,54,.11)}
+.product-main-image{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.product-card:hover .product-main-image{transform:scale(1.025)}
+.product-gallery button{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.product-gallery button:hover{transform:translateY(-2px);border-color:#8ba991}
+.product-gallery button.selected{border-color:var(--hadaf-green);box-shadow:0 0 0 1px rgba(66,109,86,.18)}
+.product-real-visual{background:linear-gradient(145deg,#e8f0e9,#f8f8f3)!important}
+.admin-key button,.lookup-card button,.admin-tabs button.on,.admin-filters button.on{background:var(--hadaf-deep);border-color:var(--hadaf-deep)}
+.admin-key button:hover,.lookup-card button:hover,.admin-tabs button.on:hover,.admin-filters button.on:hover{background:#203d2b}
+.admin-panel{border-color:var(--hadaf-line);box-shadow:0 12px 34px rgba(41,75,54,.055)}
+.lookup-result{border-color:#dce8dd;background:#f6faf6}
+@media(hover:none){.product-card:hover{transform:none;box-shadow:none}.product-card:hover .product-main-image{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
