@@ -47,6 +47,8 @@ export default function OrderLookupPage() {
     finally { if (!silent) setLoading(false); }
   }, [getLinks]);
 
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
   useEffect(() => {
     setLang(readLang());
     try {
