@@ -372,3 +372,12 @@ footer{background:#233b2b}
   .detail-gallery-thumbs{gap:5px}
   .detail-gallery-thumbs button{height:48px;min-height:48px}
 }
+
+
+/* Keep account and workspace reachable from the compact mobile navigation */
+.mobile-nav-link{display:none}
+@media(max-width:560px){
+  .nav nav{flex-wrap:wrap;gap:9px 17px}
+  .nav nav a{font-size:10px;white-space:nowrap}
+  .nav nav .mobile-nav-link{display:inline-flex}
+}
