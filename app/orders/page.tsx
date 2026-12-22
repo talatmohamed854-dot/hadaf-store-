@@ -19,6 +19,7 @@ export default function OrderLookupPage() {
   const cur = useRef({ ref: '', mail: '' });
   const wasPending = useRef(false);
   const s = t[lang];
+  function toggleLanguage() { const next: Lang = lang === 'ar' ? 'en' : 'ar'; setLang(next); try { localStorage.setItem('hadaf-lang', next); } catch { /* ignore storage failures */ } }
 
   const getLinks = useCallback(async (ref: string, mail: string) => {
     setLinksBusy(true); setError('');
@@ -64,10 +65,10 @@ export default function OrderLookupPage() {
   function submit(e: FormEvent) { e.preventDefault(); lookup(reference.trim(), email.trim().toLowerCase()); }
   async function copy(url: string, i: number) { try { await navigator.clipboard.writeText(url); setCopied(i); setTimeout(() => setCopied(-1), 2000); } catch { /* ignore */ } }
 
-  return <main className="lookup-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><a href="/" className="lookup-brand">HADAF <span>Digital Store</span></a><section className="lookup-card"><p className="eyebrow">{s.eyebrow}</p><h1>{s.h1}</h1><p>{s.intro}</p>
+  return <main className="lookup-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><div className="lookup-topbar"><a href="/" className="lookup-brand">HADAF <span>Digital Store</span></a><button type="button" className="lang" onClick={toggleLanguage}>{lang === 'ar' ? 'English' : 'عربي'}</button></div><section className="lookup-card"><p className="eyebrow">{s.eyebrow}</p><h1>{s.h1}</h1><p>{s.intro}</p>
     <form onSubmit={submit}><label htmlFor="ref">{s.ref}</label><input id="ref" dir="ltr" required minLength={6} maxLength={40} value={reference} onChange={e => setReference(e.target.value)} placeholder="HDF-XXXXXXXX"/><label htmlFor="email">{s.email}</label><input id="email" dir="ltr" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/><button disabled={loading}>{loading ? s.checking : s.find}</button></form>
     {error && <p role="alert" className="lookup-error">{error}</p>}
-    {result && <div className="lookup-result"><h2>{s.order} <span dir="ltr">{result.publicRef}</span></h2><p>{s.status}: <strong>{s.st[result.status] ?? result.status}</strong></p><p>{s.total}: <strong>{(result.totalCents / 100).toFixed(2)} {result.currency}</strong></p><ul>{result.items.map((i, n) => <li key={n}>{lang === 'ar' ? i.product.nameAr : i.product.name} × {i.quantity}</li>)}</ul><p className="lookup-small">{s.placed}: {new Date(result.createdAt).toLocaleString()}</p>
+    {result && <div className="lookup-result"><h2>{s.order} <span dir="ltr">{result.publicRef}</span></h2><p>{s.status}: <strong>{s.st[result.status] ?? result.status}</strong></p><p>{s.total}: <strong>{(result.totalCents / 100).toFixed(2)} {result.currency}</strong></p><ul>{result.items.map((i, n) => <li key={n}>{lang === 'ar' ? i.product.nameAr : i.product.name} × {i.quantity}</li>)}</ul><p className="lookup-small">{s.placed}: {new Date(result.createdAt).toLocaleString(lang === 'ar' ? 'ar' : 'en')}</p>
       {result.status === 'PAID' && <>
         <p>{s.paid}</p>
         {!links && <button className="button primary" disabled={linksBusy} onClick={() => getLinks(cur.current.ref || reference.trim(), cur.current.mail || email.trim().toLowerCase())}>{linksBusy ? s.gettingLinks : s.getLinks}</button>}
