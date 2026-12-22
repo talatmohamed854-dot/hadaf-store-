@@ -41,7 +41,7 @@ jobs:
       AUTH_SECRET: ci-only-secret-value-at-least-32-characters-long
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
