@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import ProductDetailActions from '@/components/product-detail-actions';
+import ProductDetailCopy from '@/components/product-detail-copy';
 import ProductDetailGallery from '@/components/product-detail-gallery';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -54,15 +54,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
         <div className="product-detail-copy">
           {product.featured && <span className="product-tag">FEATURED PRODUCT</span>}
-          <p className="eyebrow">{product.category}</p>
-          <h1>{product.name}</h1>
-          <p className="product-detail-arabic" lang="ar" dir="rtl">{product.nameAr}</p>
-          <p className="product-detail-description">{product.description}</p>
-          <p className="product-detail-description" lang="ar" dir="rtl">{product.descriptionAr}</p>
-          <div className="product-detail-price">{price}</div>
-          <ProductDetailActions productId={product.id} arabic={false} />
-          <p className="product-detail-note">Digital product · Online delivery after payment confirmation.</p>
-          <a className="text-link" href="/orders">Track an order →</a>
+          <ProductDetailCopy productId={product.id} name={product.name} nameAr={product.nameAr} description={product.description} descriptionAr={product.descriptionAr} category={product.category} price={price} />
         </div>
       </section>
     </main>
