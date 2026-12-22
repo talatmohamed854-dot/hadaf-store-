@@ -89,3 +89,22 @@
 /* Accessible keyboard focus for the product image gallery */
 .product-gallery button:focus-visible{outline:3px solid #426d56;outline-offset:3px;position:relative;z-index:1}
 .product-gallery button[aria-pressed="true"]{border-color:#426d56;box-shadow:0 0 0 1px rgba(66,109,86,.2)}
+
+
+/* Product detail page */
+.product-details-link{color:var(--hadaf-green,#426d56);font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.product-details-link:hover{text-decoration:underline}
+.product-detail-page{min-height:100vh;background:var(--hadaf-cream,#f8f8f3);color:#26382d}
+.product-detail-nav{display:flex;align-items:center;justify-content:space-between;padding-top:24px;padding-bottom:24px}
+.product-detail-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:clamp(28px,6vw,76px);align-items:center;padding-top:clamp(24px,5vw,64px);padding-bottom:80px}
+.product-detail-media{background:linear-gradient(145deg,#e8f0e9,#f8f8f3);border:1px solid var(--hadaf-line,#e4e9e1);border-radius:24px;padding:clamp(18px,3vw,36px);min-height:360px;display:grid;place-items:center}
+.product-detail-media img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:12px}
+.product-detail-placeholder{font-size:3rem;font-weight:800;letter-spacing:.12em;color:var(--hadaf-green,#426d56)}
+.product-detail-copy h1{font-size:clamp(2rem,4vw,3.4rem);line-height:1.08;margin:12px 0}
+.product-detail-arabic{font-size:1.2rem;font-weight:700;color:var(--hadaf-green,#426d56)}
+.product-detail-description{line-height:1.8;color:#59665d;margin:14px 0}
+.product-detail-price{font-size:1.7rem;font-weight:800;margin:24px 0 18px}
+.product-detail-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.product-detail-note{font-size:.82rem;color:#68756c;margin:18px 0}
+@media(max-width:760px){.product-detail-layout{grid-template-columns:1fr;padding-top:12px}.product-detail-media{min-height:240px}.product-detail-nav{padding-top:16px;padding-bottom:16px}}
+@media(prefers-reduced-motion:reduce){.product-detail-page *{scroll-behavior:auto}}
