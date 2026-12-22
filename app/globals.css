@@ -314,3 +314,8 @@ footer{background:#233b2b}
 .product-detail-copy[dir="rtl"] .product-detail-description{ text-align:right }
 .product-detail-copy[dir="rtl"] .product-detail-actions{flex-direction:row}
 .product-detail-copy .lang{flex:0 0 auto}
+
+
+/* Checkout language and navigation controls */
+.checkout-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(100%,720px);margin:0 auto 18px}
+.checkout-topbar .lang{flex:0 0 auto}
