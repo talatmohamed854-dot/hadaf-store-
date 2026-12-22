@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import ProductDetailActions from '@/components/product-detail-actions';
+import ProductDetailGallery from '@/components/product-detail-gallery';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,9 +32,15 @@ export default async function ProductDetailPage({ params }: Props) {
   if (!product) notFound();
 
   const price = (product.priceCents / 100).toFixed(2) + ' ' + product.currency;
-  const image = product.imageUrl || (product.slug === 'freelancer-business-manager'
-    ? '/images/products/freelancer-business-manager/freelancer-business-manager-feature.png'
-    : null);
+  const gallery = product.slug === 'freelancer-business-manager'
+    ? [
+        '/images/products/freelancer-business-manager/freelancer-business-manager-feature.png',
+        '/images/products/freelancer-business-manager/freelancer-business-manager-workflow.png',
+        '/images/products/freelancer-business-manager/freelancer-business-manager-ar-promo.png',
+        '/images/products/freelancer-business-manager/freelancer-business-manager-dashboard-promo.png',
+        '/images/products/freelancer-business-manager/hadaf-brand-logo.png',
+      ]
+    : product.imageUrl ? [product.imageUrl] : [];
 
   return (
     <main className="product-detail-page">
@@ -43,7 +50,7 @@ export default async function ProductDetailPage({ params }: Props) {
       </header>
       <section className="product-detail-layout wrap">
         <div className="product-detail-media">
-          {image ? <img src={image} alt={product.name} /> : <div className="product-detail-placeholder">HADAF</div>}
+          {gallery.length ? <ProductDetailGallery images={gallery} productName={product.name} /> : <div className="product-detail-placeholder">HADAF</div>}
         </div>
         <div className="product-detail-copy">
           {product.featured && <span className="product-tag">FEATURED PRODUCT</span>}
