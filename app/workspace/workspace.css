@@ -120,3 +120,55 @@
 .settings-form button:disabled{opacity:.6}
 .settings-dashboard>small{display:block;margin-top:10px;color:#87928a;font-size:10px}
 @media(max-width:650px){.settings-dashboard{padding:14px}.settings-form{grid-template-columns:1fr}.settings-role{grid-column:auto}}
+
+
+/* HADAF workspace dashboard — premium unified application shell */
+.workspace-home{background:radial-gradient(ellipse at 92% 0%,rgba(225,238,225,.68),transparent 32%),linear-gradient(180deg,#f8faf7 0%,#f6f8f4 100%);color:#26372d}
+.workspace-head{height:84px;border-bottom:1px solid #e1e9e0}
+.workspace-brand{gap:10px;text-decoration:none}
+.workspace-brand span{width:40px;height:40px;border-radius:12px;background:#dfece0;color:#31563c;box-shadow:inset 0 0 0 1px #d4e4d5}
+.workspace-brand b{font-family:Manrope,sans-serif;font-size:18px;letter-spacing:.06em}
+.workspace-brand small{margin-right:2px}
+.workspace-user{font-size:11px}
+.workspace-user a{padding:9px 13px;border:1px solid #dce7dc;border-radius:8px;background:#fff}
+.workspace-welcome{max-width:780px;padding:76px 0 56px}
+.workspace-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #dfe9df;border-radius:999px;background:#f0f6ef}
+.workspace-kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:#719779}
+.workspace-welcome h1{font-family:Manrope,sans-serif;font-size:clamp(34px,5.4vw,54px);line-height:1.16;letter-spacing:-.055em;color:#263d2d}
+.workspace-welcome>p:not(.workspace-kicker){font-size:13px;line-height:2;color:#6f7c71}
+.workspace-actions{gap:9px}
+.workspace-actions a{padding:12px 17px;border-radius:9px;background:#294b36;box-shadow:0 6px 16px rgba(41,75,54,.1);font-weight:700}
+.workspace-actions a+a{background:#fff;color:#426d56;border-color:#dce7dc;box-shadow:none}
+.workspace-modules{padding-top:8px}
+.workspace-dashboard,.finance-dashboard,.team-dashboard,.settings-dashboard{border:1px solid #e2eae1;border-radius:16px;box-shadow:0 10px 32px rgba(41,75,54,.045);padding:clamp(15px,2vw,24px)}
+.workspace-dashboard{margin:18px 0 24px}
+.finance-dashboard,.team-dashboard,.settings-dashboard{margin:24px 0}
+.workspace-toolbar,.finance-heading,.team-heading{padding-bottom:14px;border-bottom:1px solid #edf1eb}
+.workspace-section-title{margin:36px 0 19px}
+.workspace-section-title h2{font-family:Manrope,sans-serif;font-size:23px;letter-spacing:-.035em;color:#294332}
+.workspace-section-title>small{padding:6px 10px;border-radius:999px;background:#edf4ed;color:#68816c}
+.workspace-grid{gap:16px}
+.workspace-card{position:relative;overflow:hidden;border:1px solid #e2eae1;border-radius:15px;padding:22px;background:linear-gradient(145deg,#fff 0%,#fbfcfa 100%);box-shadow:0 5px 18px rgba(41,75,54,.025);transition:transform .22s,box-shadow .22s,border-color .22s}
+.workspace-card:after{content:"";position:absolute;inset:auto -24px -38px auto;width:110px;height:110px;border-radius:50%;background:rgba(232,240,233,.58)}
+.workspace-card:hover{transform:translateY(-3px);border-color:#cbdccb;box-shadow:0 14px 28px rgba(41,75,54,.075)}
+.workspace-card-mark{position:relative;z-index:1;width:36px;height:36px;border-radius:10px;background:#eaf2e9;color:#426d56}
+.workspace-card h3,.workspace-card p,.workspace-card>small{position:relative;z-index:1}
+.workspace-card h3{font-size:14px;color:#304936}
+.workspace-card p{font-size:11px;color:#758177}
+.workspace-card>small{display:inline-block;background:#f0f6ef;color:#628067}
+.workspace-foot{margin-top:28px;color:#8b988d;border-color:#e1e9e0}
+@media(max-width:760px){
+ .workspace-home{padding-left:17px;padding-right:17px}
+ .workspace-head{min-height:76px}
+ .workspace-welcome{padding:48px 0 34px}
+ .workspace-grid{gap:11px}
+ .workspace-card{padding:16px}
+ .workspace-card h3{font-size:13px}
+}
+@media(max-width:460px){
+ .workspace-home{padding-left:13px;padding-right:13px}
+ .workspace-grid{grid-template-columns:1fr}
+ .workspace-welcome h1{font-size:36px}
+ .workspace-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.workspace-card{transition:none}.workspace-card:hover{transform:none}}
