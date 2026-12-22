@@ -21,6 +21,7 @@ export default function CheckoutPage() {
   const [order, setOrder] = useState<OrderInfo | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const s = t[lang];
+  function toggleLanguage() { const next: Lang = lang === 'ar' ? 'en' : 'ar'; setLang(next); try { localStorage.setItem('hadaf-lang', next); } catch { /* ignore storage failures */ } }
   useEffect(() => {
     setLang(readLang());
     try {
@@ -53,11 +54,11 @@ export default function CheckoutPage() {
     } catch (e) { setError(e instanceof Error ? e.message : s.fail); }
     finally { setBusy(false); }
   }
-  return <main className="checkout-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><a href="/" className="checkout-brand">{s.back}</a><div className="checkout-card"><div className="eyebrow">{s.eyebrow}</div><h1>{order ? s.h1done : s.h1}</h1>
+  return <main className="checkout-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}><div className="checkout-topbar"><a href="/" className="checkout-brand">{s.back}</a><button type="button" className="lang" onClick={toggleLanguage}>{lang === 'ar' ? 'English' : 'عربي'}</button></div><div className="checkout-card"><div className="eyebrow">{s.eyebrow}</div><h1>{order ? s.h1done : s.h1}</h1>
     {order ? <section className="order-result"><dl><dt>{s.ref}</dt><dd dir="ltr">{order.publicRef}</dd><dt>{s.total}</dt><dd>{(order.totalCents / 100).toFixed(2)} {order.currency}</dd></dl><p>{s.saveRef}</p>
       {payment && <PaymentBox lang={lang} payment={payment} reference={order.publicRef} email={email.trim().toLowerCase()} totalCents={order.totalCents} currency={order.currency} />}
       <a className="button primary" href="/orders">{s.track}</a></section> : <>
       {lines.length ? <div className="checkout-lines">{lines.map(line => <div className="checkout-line" key={line.productId}><div className="checkout-line-main"><span>{name(line.product!)}</span><strong>{((line.product!.priceCents * line.quantity) / 100).toFixed(2)} {line.product!.currency}</strong></div><div className="checkout-line-controls"><button type="button" aria-label={s.decrease} disabled={line.quantity <= 1} onClick={() => updateQuantity(line.productId, line.quantity - 1)}>−</button><span>{line.quantity}</span><button type="button" aria-label={s.increase} disabled={line.quantity >= 10} onClick={() => updateQuantity(line.productId, line.quantity + 1)}>+</button><button type="button" className="checkout-remove" onClick={() => removeItem(line.productId)}>{s.remove}</button></div></div>)}<div className="checkout-total"><span>{s.total}</span><strong>{(total / 100).toFixed(2)} {lines[0]?.product?.currency ?? 'USD'}</strong></div></div> : <p>{s.empty} <a href="/#products">{s.browse}</a></p>}
-      <form onSubmit={submit} className="checkout-form"><label>{s.email}<input type="email" dir="ltr" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label><p className="checkout-note">{s.note}</p>{error && <p role="alert" className="checkout-error">{error}</p>}<button className="button primary" disabled={busy || !lines.length}>{busy ? s.creating : s.create}</button></form>
+      {lines.length > 0 && <form onSubmit={submit} className="checkout-form"><label>{s.email}<input type="email" dir="ltr" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label><p className="checkout-note">{s.note}</p>{error && <p role="alert" className="checkout-error">{error}</p>}<button className="button primary" disabled={busy || !lines.length}>{busy ? s.creating : s.create}</button></form>
     </>}</div></main>;
 }
