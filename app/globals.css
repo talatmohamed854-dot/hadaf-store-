@@ -319,3 +319,9 @@ footer{background:#233b2b}
 /* Checkout language and navigation controls */
 .checkout-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(100%,720px);margin:0 auto 18px}
 .checkout-topbar .lang{flex:0 0 auto}
+
+
+/* Order tracking language toolbar */
+.lookup-topbar{width:min(100%,760px);margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.lookup-topbar .lookup-brand{margin:0}
+.lookup-topbar .lang{flex:0 0 auto}
