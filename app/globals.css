@@ -85,3 +85,7 @@
 .lookup-result{border-color:#dce8dd;background:#f6faf6}
 @media(hover:none){.product-card:hover{transform:none;box-shadow:none}.product-card:hover .product-main-image{transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Accessible keyboard focus for the product image gallery */
+.product-gallery button:focus-visible{outline:3px solid #426d56;outline-offset:3px;position:relative;z-index:1}
+.product-gallery button[aria-pressed="true"]{border-color:#426d56;box-shadow:0 0 0 1px rgba(66,109,86,.2)}
