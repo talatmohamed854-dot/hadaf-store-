@@ -306,3 +306,11 @@ footer{background:#233b2b}
  .admin-table-wrap table{min-width:680px}
  .admin-actions{flex-wrap:wrap}
 }
+
+/* Product detail language and purchase toolbar */
+.product-detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.product-detail-toolbar .eyebrow{margin:0}
+.product-detail-copy[dir="rtl"] .product-detail-toolbar{flex-direction:row}
+.product-detail-copy[dir="rtl"] .product-detail-description{ text-align:right }
+.product-detail-copy[dir="rtl"] .product-detail-actions{flex-direction:row}
+.product-detail-copy .lang{flex:0 0 auto}
