@@ -22,6 +22,8 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const s = t[lang];
   function toggleLanguage() { const next: Lang = lang === 'ar' ? 'en' : 'ar'; setLang(next); try { localStorage.setItem('hadaf-lang', next); } catch { /* ignore storage failures */ } }
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
   useEffect(() => {
     setLang(readLang());
     try {
