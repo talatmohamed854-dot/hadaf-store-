@@ -7,4 +7,6 @@ node_modules
 *.tsbuildinfo
 /backups
 uploads/
-private-files/*.bak
+
+# Never commit private digital-product delivery files
+/private-files/
