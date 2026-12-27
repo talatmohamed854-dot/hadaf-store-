@@ -182,3 +182,11 @@ The remaining cutover requires all of the following:
 - Located the owner-provided `Freelancer-Business-Manager-Access-v2.html` in the Library. Prepared a private local replacement artifact that updates its Google Sheets copy destination to the current product sheet reference. The original file contents and access URL were not copied into repository source, PR text, or status documentation.
 - Prepared artifact path: `/mnt/data/files/HADAF-Freelancer-Business-Manager-Access.html`. It has not been uploaded to any admin environment.
 - Delivery-security phase remains blocked on a real staging environment with a separate database and authenticated admin upload session. No Render or production database access is connected to this session. Do not merge/deploy the fail-closed checkout change until the operational impact and staging migration are confirmed.
+
+
+### Latest verified CI recheck — 2026-12-27
+- Re-fetched PR #19 directly from GitHub. It remains open, not merged, based on `main`, and currently mergeable; current head is `2487708a482f8999aac028ea5dee7eefac51c3fb`.
+- Re-fetched workflow runs for this exact head: **CodeQL security analysis = success** and **Workspace integration validation = success**.
+- This supersedes earlier pending/running CI statements and the older `ede2e87...` checkpoint above. The successful workflow includes the repository's configured Prisma, PostgreSQL schema/migration, TypeScript, lint, Vitest, and production-build checks as recorded by the workflow/status evidence.
+- CI success closes the automated code-validation subtask only. It does not close the delivery-security phase: there is still no connected isolated staging database/admin session, no verified staging upload, and no end-to-end checkout/paid-download/expiry/limit/public-media test. Production `Product.fileKey` and deployment state remain unknown.
+- PR #19 remains unmerged. Do not merge/deploy the fail-closed checkout change until the staging cutover is verified and its production impact is understood. The legacy tracked asset and its Git history also remain unresolved.
