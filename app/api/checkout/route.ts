@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
+import { databaseDeliveryFileIds } from '@/lib/product-delivery';
 import { allowRequest } from '@/lib/rate-limit';
 import { getPaymentInstructions } from '@/lib/payment-config';
 import { getSessionUser } from '@/lib/auth';
@@ -21,11 +22,8 @@ export async function POST(request: NextRequest) {
   if (products.length !== quantities.size) return NextResponse.json({ error: 'One or more products are unavailable' }, { status: 400 });
   if (products.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
   // Reject broken database-backed delivery references before creating a payable order.
-  const databaseFileIds = products
-    .map(p => p.fileKey)
-    .filter((key): key is string => Boolean(key?.startsWith('db:')))
-    .map(key => key.slice(3));
-  if (databaseFileIds.some(id => !id)) {
+  const databaseFileIds = databaseDeliveryFileIds(products.map(p => p.fileKey));
+  if (databaseFileIds === null) {
     return NextResponse.json({ error: 'Digital delivery file is not configured correctly.' }, { status: 409 });
   }
   if (databaseFileIds.length > 0) {
