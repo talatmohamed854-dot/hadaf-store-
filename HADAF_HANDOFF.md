@@ -58,3 +58,12 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Expanded unit tests for those cases. The checkout route's existing 409 guard now blocks legacy-path products before order creation, then verifies all DB file IDs exist as `StoredFile(kind="file")`.
 - PR #17 has been merged after its CodeQL and full workspace validation checks passed. PR #18 was closed as superseded; PR #19 is the canonical security PR, based directly on `main`. Its CodeQL and full workspace validation workflows were triggered and are currently running as of this handoff update. Review their final outcomes. Then continue with private asset migration only when a staging admin/database and owner-approved artifact are actually connected.
 - No test result is claimed for the new PR #18 head yet; no production database, payment, or deployment settings were changed by these commits.
+
+## Latest verified checkpoint — CI passed; staging still required
+- PR #17 was merged into `main` after its CodeQL and full validation checks passed.
+- PR #18 was closed as superseded. PR #19 is the canonical security PR and is based directly on `main`.
+- On PR #19 head `ede2e87bb163de99f38f22cd2497e302db167b51`, CodeQL passed and the complete workspace validation workflow passed: Prisma, disposable PostgreSQL schema/migration checks, TypeScript, lint, Vitest, and production build.
+- The owner-provided access HTML was found in Library. A private local replacement was prepared with its sheet-copy destination updated to the current product sheet. It is not committed to GitHub and has not been uploaded to staging.
+- Prepared local artifact: `/mnt/data/files/HADAF-Freelancer-Business-Manager-Access.html`.
+- **Do not merge/deploy PR #19 yet.** The production product's current `fileKey` is unknown, and fail-closed checkout may block new orders until the private DB file is uploaded. First obtain an isolated staging database/admin upload session, upload the prepared artifact through the authenticated admin UI, and verify checkout plus paid-order download/expiry/limits/public-media isolation. Then plan production cutover.
+- No secrets should be pasted into chat. Use an authorized secure connection or staging setup to provide access.
