@@ -6,7 +6,17 @@ const BASELINE_MIGRATION = "20261213000000_legacy_baseline";
 const WORKSPACE_MIGRATION = "20261213000100_workspace_integration";
 
 function run(args) {
-  execFileSync("npx", ["prisma", ...args], { stdio: "inherit", env: process.env });
+  try {
+    const output = execFileSync("npx", ["prisma", ...args], {
+      encoding: "utf8",
+      env: process.env,
+    });
+    if (output) process.stdout.write(output);
+  } catch (error) {
+    if (error?.stdout) process.stdout.write(error.stdout.toString());
+    if (error?.stderr) process.stderr.write(error.stderr.toString());
+    throw error;
+  }
 }
 
 function resolveAppliedOnce(migrationName) {
