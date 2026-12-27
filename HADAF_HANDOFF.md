@@ -27,11 +27,18 @@ Reviewed current `main` and recorded code-level evidence in `HADAF_PROJECT_STATU
 
 No tests or runtime checks were run because no local checkout/runtime is available. The current public-tree asset was not deleted and Git history was not rewritten.
 
-## Next task — continue after review
-1. Review the security branch diff and complete the focused tests in a local checkout.
-2. Treat any external access destination in the legacy asset as disclosed and revoke/replace it. Then migrate the actual delivery asset to `StoredFile(kind="file")` through the authenticated admin upload flow; verify staging checkout and paid-order download end-to-end.
-3. Only after the private replacement is verified, propose removal of the legacy tracked file from the current tree and a separate owner-approved Git-history remediation plan.
-4. Then review remaining download-token edge cases and admin hardening. Do not merge, deploy, or alter production without explicit approval.
+## Current blocking task — do not advance to the next phase yet
+The delivery-security code changes are prepared in PR #18, but the phase remains incomplete until staging migration and end-to-end delivery verification pass.
+
+Required next actions:
+1. Obtain a staging environment with a separate database and authenticated admin session.
+2. Obtain the owner-controlled delivery artifact or approved replacement; do not print or expose the legacy tracked file contents.
+3. Upload through the existing admin product upload control, assign its `db:<StoredFile id>` key, and verify staging checkout plus paid-order download, expiry, and download limits.
+4. Revoke/replace any external access destination previously embedded in the legacy asset.
+5. Only after staging passes, remove the legacy file from the current tree and prepare a separate Git-history remediation plan.
+6. Run Vitest, typecheck, lint, and build in a working local checkout. GitHub currently reports no workflow runs for PR #18, and the local clone attempt failed due to unavailable DNS/network.
+
+No staging admin/database session is connected to this GitHub session. Do not use production as a substitute for staging. Do not begin the next phase until this checklist is complete.
 
 ## Important open work
 - PR #16: separate gallery accessibility/bilingual work; draft, not merged. Check CI and visual behavior independently.
