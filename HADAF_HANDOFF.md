@@ -1,8 +1,9 @@
 # HADAF — Session Handoff
 
-**Updated:** 2026-12-27  
+**Updated:** 2026-12-27 (security review checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Documentation branch:** `docs/hadaf-master-operating-system-2026-12-27`  
+**Security work branch:** `security/private-delivery-hardening-v2-2026-12-27`  
 **Documentation PR:** [#17 — Add HADAF master development operating system and handoff memory](https://github.com/talatmohamed854-dot/hadaf-store-/pull/17) (draft; not merged)
 
 ## Current state
@@ -16,13 +17,20 @@
 ## Last completed task
 Installed the durable HADAF operating protocol/status/handoff documentation on the documentation branch and added a root `CLAUDE.md` pointer.
 
-## Next task — do this first
-Perform a focused security review of the Freelancer Business Manager private delivery path on current `main`:
-1. Inspect product seed/bootstrap and product/file/download Prisma models.
-2. Inspect authenticated admin product upload handling.
-3. Inspect the download route and paid-order authorization.
-4. Establish whether the supported current path is database-backed `db:<StoredFile id>`, private filesystem, or another mode.
-5. Record findings and recommend the smallest safe remediation. Do not inspect/expose private asset contents.
+## Completed this session — focused delivery security review
+Reviewed current `main` and recorded code-level evidence in `HADAF_PROJECT_STATUS.md`. Safe code changes are prepared on `security/private-delivery-hardening-v2-2026-12-27`:
+- Prevent seed/bootstrap from assigning the publicly tracked legacy file path to newly seeded products or overwriting a previously uploaded private delivery key.
+- Validate database-backed delivery references during checkout.
+- Ignore future `private-files/` additions.
+- Add unit tests for delivery-key parsing.
+
+No tests or runtime checks were run because no local checkout/runtime is available. The current public-tree asset was not deleted and Git history was not rewritten.
+
+## Next task — continue after review
+1. Review the security branch diff and complete the focused tests in a local checkout.
+2. Prepare a controlled migration of the actual delivery asset to `StoredFile(kind="file")` through the authenticated admin upload flow; verify staging checkout and paid-order download end-to-end.
+3. Only after the private replacement is verified, propose removal of the legacy tracked file from the current tree and a separate owner-approved Git-history remediation plan.
+4. Then review remaining download-token edge cases and admin hardening. Do not merge, deploy, or alter production without explicit approval.
 
 ## Important open work
 - PR #16: separate gallery accessibility/bilingual work; draft, not merged. Check CI and visual behavior independently.
