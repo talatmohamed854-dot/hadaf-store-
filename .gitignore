@@ -8,3 +8,6 @@ node_modules
 /backups
 uploads/
 private-files/*.bak
+
+# Private product delivery files must never be committed
+/private-files/
