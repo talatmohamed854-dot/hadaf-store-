@@ -1,6 +1,6 @@
 # HADAF — Project Status
 
-**Status snapshot:** 2026-12-27  
+**Status snapshot:** 2026-12-27 (security review update)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Default branch reviewed:** `main`  
 **Latest observed main commit:** `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7` — “Sync document language with storefront language toggle” (2026-12-22).  
@@ -116,6 +116,61 @@ PR #16 contains earlier work on product-detail gallery accessibility, bilingual 
 13. Validate performance and staged load targets; do not claim a concurrency target without load-test evidence.
 14. Finish legal/support content, email deliverability, SEO, and launch operations.
 
-## 10. Exact next task
+## 10. Next task
 
-**Next task: perform a focused security and delivery-path review of the current `main` implementation for the Freelancer Business Manager asset and download fulfillment.** Start with the product seed/bootstrap file, Prisma product/file/download models, authenticated admin upload route, and download route. Determine whether the deployed intended path uses `db:<StoredFile id>`, a local private file key, or another supported storage mode. Do not open or expose the private asset contents. Do not alter production records, rewrite Git history, or merge PRs. Update this status and handoff with code-level evidence before proposing remediation.
+The focused security review is complete. The immediate next task is to validate PR #18 in a local checkout (Vitest, typecheck, lint, build), then arrange a private replacement upload and staging end-to-end delivery test before removing the legacy tracked asset or planning any history rewrite.
+
+
+## 11. Focused private-delivery security review — 2026-12-27
+
+**Reviewed on current `main` commit:** `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7`.
+
+### Confirmed implementation facts
+- `Product.fileKey` is the delivery pointer. The download handler supports both `db:<StoredFile id>` and a private filesystem path rooted at `PRIVATE_FILES_DIR` (default `private-files`).
+- The admin upload route requires `requireAdmin`; uploaded product files are stored as `StoredFile(kind="file")` and return a `db:<id>` key. The public media route selects only `kind="image"`.
+- Download requests hash the presented token, require a matching token whose order is `PAID`, enforce expiry and download count, resolve only a `kind="file"` database record for DB keys, and atomically increment the token count before returning the file.
+- The current seed points the product at a legacy filesystem filename. More importantly, `prisma/seed.ts` previously included `fileKey` in its upsert update data, so a later seed could overwrite a newly uploaded `db:<id>` key. The current bootstrap also created a new product with the legacy filename.
+- Checkout previously checked only that `fileKey` was non-empty. A stale or missing `db:<id>` could therefore accept an order that would later fail at download time.
+- The legacy private delivery file is tracked in the public repository tree. Git history shows it was introduced in commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb` on 2026-12-07. Its content was not opened for this review. Removing it from the current tree alone will not erase historical copies.
+
+### Changes prepared on the security branch
+- Tracked in [PR #18](https://github.com/talatmohamed854-dot/hadaf-store-/pull/18), currently a draft based on the protocol branch; retarget it to `main` after PR #17 is merged.
+- Added `/private-files/` to `.gitignore` to prevent future untracked private assets from being added accidentally. This does not untrack or erase the existing committed file.
+- Changed seed behavior so re-seeding preserves an existing uploaded delivery key; newly seeded products have no delivery key until an admin uploads one.
+- Changed bootstrap so a newly created product has no delivery key until private upload.
+- Added checkout validation that verifies every `db:<id>` reference exists as a `StoredFile(kind="file")` before accepting an order.
+- Added focused unit coverage for parsing database-backed delivery keys.
+
+### Open risks and required operational work
+- The tracked legacy asset remains in the repository/history on `main`. Do not remove it or rewrite history until the private replacement is uploaded and verified; history rewriting also needs an explicit owner-approved plan because forks/caches may retain copies.
+- Treat any external access destination embedded in the legacy asset as disclosed; revoke or replace that destination before relying on the private replacement.
+- The production database's current `Product.fileKey`, `StoredFile` rows, and actual deployed download behavior were not accessible and remain unverified.
+- Legacy filesystem keys are still supported for backward compatibility; staging must verify the intended private storage mode and file existence before checkout is enabled.
+- No production record, payment setting, live order, or deployment was changed.
+
+### Validation status
+- Source-level review only. No local checkout/runtime was available, so Vitest, typecheck, lint, build, staging checkout, and paid-order download tests have not been run.
+- Existing PRs #3, #5, and #7 remain separate and unmerged; this branch implements the relevant safe portions without deleting the current delivery asset.
+
+
+### Delivery security phase — execution blocker (2026-12-27)
+The code-level remediation is prepared in PR #18, but this phase is **not complete** and the next phase must not begin yet.
+
+The remaining cutover requires all of the following:
+1. A staging environment with its own database and admin session; production is not a safe substitute for first-time migration validation.
+2. The owner-controlled original delivery artifact (or an owner-approved replacement). Do not retrieve or print the legacy committed asset's contents in chat or PRs.
+3. Upload the artifact through the existing authenticated admin product upload control. The admin UI already supports upload and returns a `db:<StoredFile id>` key; save that key to the product only after verifying the upload.
+4. Verify staging checkout rejects missing/invalid delivery keys, then verify a paid test order can download the correct private file, expiry and download limits work, and no public media route serves the private file.
+5. After successful staging verification, remove the legacy file from the current repository tree and create a separate, carefully reviewed Git-history remediation plan. Rotate/revoke any external access destination previously embedded in the legacy asset.
+
+**Access limitation:** No staging database/admin session or authorized file upload channel is connected to this GitHub session. GitHub repository access cannot read or modify Render environment variables, database rows, or authenticated admin sessions. No deployment or production mutation was attempted.
+
+**Validation limitation:** Repository Actions returned no workflow runs for PR #18's head commit; no CI result is available. The local clone attempt failed because this execution environment could not resolve github.com. Vitest, typecheck, lint, build, and end-to-end tests remain unexecuted.
+
+### Fail-closed checkout correction — 2026-12-27
+- Re-reviewed the checkout guard in PR #18 and found that the initial helper ignored legacy filesystem keys; that allowed a product with a legacy path to pass the new database-file check.
+- Updated `lib/product-delivery.ts` so checkout validation returns `null` unless every selected product has a well-formed `db:<id>` key. Empty and whitespace-padded IDs are rejected; duplicate IDs are deduplicated.
+- Expanded `tests/product-delivery.test.ts` to cover legacy path rejection, missing keys, empty IDs, whitespace-padded IDs, and valid duplicate IDs.
+- The existing checkout route already returns HTTP 409 when the helper returns `null`, so legacy-file products now fail closed before an order is created. Valid DB keys are still checked against `StoredFile(kind="file")`.
+- These are source changes only. The PR head has not yet produced CI results; do not claim tests passed until the GitHub Actions validation workflow completes.
+- This does not migrate the real product file or validate the deployed database. The private upload and staging fulfillment checks remain mandatory.
