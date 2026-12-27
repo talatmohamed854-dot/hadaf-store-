@@ -166,3 +166,11 @@ The remaining cutover requires all of the following:
 **Access limitation:** No staging database/admin session or authorized file upload channel is connected to this GitHub session. GitHub repository access cannot read or modify Render environment variables, database rows, or authenticated admin sessions. No deployment or production mutation was attempted.
 
 **Validation limitation:** Repository Actions returned no workflow runs for PR #18's head commit; no CI result is available. The local clone attempt failed because this execution environment could not resolve github.com. Vitest, typecheck, lint, build, and end-to-end tests remain unexecuted.
+
+### Fail-closed checkout correction — 2026-12-27
+- Re-reviewed the checkout guard in PR #18 and found that the initial helper ignored legacy filesystem keys; that allowed a product with a legacy path to pass the new database-file check.
+- Updated `lib/product-delivery.ts` so checkout validation returns `null` unless every selected product has a well-formed `db:<id>` key. Empty and whitespace-padded IDs are rejected; duplicate IDs are deduplicated.
+- Expanded `tests/product-delivery.test.ts` to cover legacy path rejection, missing keys, empty IDs, whitespace-padded IDs, and valid duplicate IDs.
+- The existing checkout route already returns HTTP 409 when the helper returns `null`, so legacy-file products now fail closed before an order is created. Valid DB keys are still checked against `StoredFile(kind="file")`.
+- These are source changes only. The PR head has not yet produced CI results; do not claim tests passed until the GitHub Actions validation workflow completes.
+- This does not migrate the real product file or validate the deployed database. The private upload and staging fulfillment checks remain mandatory.
