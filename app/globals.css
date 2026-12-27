@@ -381,3 +381,10 @@ footer{background:#233b2b}
   .nav nav a{font-size:10px;white-space:nowrap}
   .nav nav .mobile-nav-link{display:inline-flex}
 }
+
+
+/* Accessible product-detail gallery status and keyboard selection */
+.detail-gallery-status{margin:0;text-align:center;font-size:.78rem;font-weight:600;color:#526b8f}
+.detail-gallery-thumbs button[aria-pressed="true"]{border-color:#155eef;box-shadow:0 0 0 2px #155eef22}
+.detail-gallery-thumbs button:focus-visible{outline:3px solid #3985ff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.detail-gallery-thumbs button{transition:none}}
