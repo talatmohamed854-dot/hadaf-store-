@@ -3,14 +3,14 @@
 **Updated:** 2026-12-27 (security review checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Documentation branch:** `docs/hadaf-master-operating-system-2026-12-27`  
-**Security work branch:** `security/private-delivery-hardening-v2-2026-12-27`  
+**Security work branch:** `security/private-delivery-hardening-main-2026-12-27`  
 **Documentation PR:** [#17 — Add HADAF master development operating system and handoff memory](https://github.com/talatmohamed854-dot/hadaf-store-/pull/17) (draft; not merged)  
-**Security PR:** [#18 — Harden private product delivery setup and checkout validation](https://github.com/talatmohamed854-dot/hadaf-store-/pull/18) (draft; depends on PR #17; not merged)
+**Security PR:** [#19 — Harden private product delivery and fail closed at checkout](https://github.com/talatmohamed854-dot/hadaf-store-/pull/19) (open; based on `main`)
 
 ## Current state
 - The existing HADAF store repository is the project to continue; do not create a replacement.
 - Primary operating rules: read `HADAF_MASTER_PROTOCOL.md`, then `HADAF_PROJECT_STATUS.md`, then this file.
-- Main was last observed at `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7` (2026-12-22).
+- Main now includes the documentation-only PR #17 merge at `723515bb9167bde6a946426ac08e5214b3ba2047`.
 - This protocol installation adds documentation only. No store code, database, product asset, production setting, deployment, or live data was changed.
 - No local checkout/runtime was available; local uncommitted changes and live production behavior remain unverified.
 - Documentation files were read back from GitHub after writing. No build/tests were run because this was a documentation-only installation without a local runtime.
@@ -19,7 +19,7 @@
 Installed the durable HADAF operating protocol/status/handoff documentation on the documentation branch and added a root `CLAUDE.md` pointer.
 
 ## Completed this session — focused delivery security review
-Reviewed current `main` and recorded code-level evidence in `HADAF_PROJECT_STATUS.md`. Safe code changes are prepared on `security/private-delivery-hardening-v2-2026-12-27`:
+Reviewed current `main` and recorded code-level evidence in `HADAF_PROJECT_STATUS.md`. Safe code changes are prepared in PR #19 on `security/private-delivery-hardening-main-2026-12-27`:
 - Prevent seed/bootstrap from assigning the publicly tracked legacy file path to newly seeded products or overwriting a previously uploaded private delivery key.
 - Validate database-backed delivery references during checkout.
 - Ignore future `private-files/` additions.
@@ -28,7 +28,7 @@ Reviewed current `main` and recorded code-level evidence in `HADAF_PROJECT_STATU
 No tests or runtime checks were run because no local checkout/runtime is available. The current public-tree asset was not deleted and Git history was not rewritten.
 
 ## Current blocking task — do not advance to the next phase yet
-The delivery-security code changes are prepared in PR #18, but the phase remains incomplete until staging migration and end-to-end delivery verification pass.
+The delivery-security code changes are under review in PR #19, but the phase remains incomplete until CI and staging migration/end-to-end delivery verification pass.
 
 Required next actions:
 1. Obtain a staging environment with a separate database and authenticated admin session.
@@ -36,7 +36,7 @@ Required next actions:
 3. Upload through the existing admin product upload control, assign its `db:<StoredFile id>` key, and verify staging checkout plus paid-order download, expiry, and download limits.
 4. Revoke/replace any external access destination previously embedded in the legacy asset.
 5. Only after staging passes, remove the legacy file from the current tree and prepare a separate Git-history remediation plan.
-6. Run Vitest, typecheck, lint, and build in a working local checkout. GitHub currently reports no workflow runs for PR #18, and the local clone attempt failed due to unavailable DNS/network.
+6. Run Vitest, typecheck, lint, and build in a working local checkout. PR #19's GitHub Actions validation and CodeQL workflows are running; review their final results before merge. Local clone remains unavailable in this execution environment.
 
 No staging admin/database session is connected to this GitHub session. Do not use production as a substitute for staging. Do not begin the next phase until this checklist is complete.
 
@@ -56,5 +56,5 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 ## Latest continuation update — fail-closed delivery validation
 - Tightened `databaseDeliveryFileIds` so it rejects any legacy filesystem key, missing key, empty DB ID, or whitespace-padded ID. It now accepts only valid `db:<id>` keys and deduplicates IDs.
 - Expanded unit tests for those cases. The checkout route's existing 409 guard now blocks legacy-path products before order creation, then verifies all DB file IDs exist as `StoredFile(kind="file")`.
-- Next: merge the documentation-only PR #17 after confirming its successful checks, retarget PR #18 to `main` so the security changes receive the repository's CI workflow, and inspect the resulting test/build evidence. Then continue with private asset migration only when a staging admin/database and owner-approved artifact are actually connected.
+- PR #17 has been merged after its CodeQL and full workspace validation checks passed. PR #18 was closed as superseded; PR #19 is the canonical security PR, based directly on `main`. Its CodeQL and full workspace validation workflows were triggered and are currently running as of this handoff update. Review their final outcomes. Then continue with private asset migration only when a staging admin/database and owner-approved artifact are actually connected.
 - No test result is claimed for the new PR #18 head yet; no production database, payment, or deployment settings were changed by these commits.
