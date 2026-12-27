@@ -75,3 +75,12 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Automated code validation is complete for the current PR head. The security phase is **not** complete: isolated staging database/admin access, private artifact upload, checkout and paid-order download verification, expiry/download-limit checks, and public-media isolation checks remain unavailable.
 - Do not merge/deploy PR #19 until staging migration and the production cutover plan are verified. Do not remove the legacy tracked file or rewrite history yet.
 - Next action is to obtain a separate staging environment and authorized admin upload session, then perform the private file migration and end-to-end tests. If that access cannot be provided in this session, stop at this exact blocker; do not begin storefront redesign.
+
+
+## Latest live infrastructure checkpoint — 2026-12-27
+- Neon and Render connectors are now connected. Neon read-only inspection confirmed the existing production database is the HADAF app database; do not alter it.
+- A separate empty Neon project has been created for staging: `hadaf-staging` / `twilight-shape-09755650`, default branch `staging`, database `hadaf_staging`. It is isolated from production and has no copied customer/order data.
+- Render workspace inspection found the two existing Ohio web services (`hadaf-store`, `hadaf-shop`) on `main`, and no Render-managed Postgres instances. Environment variable names were inspected only; secret values were not retrieved.
+- Creating a new Render staging web service was attempted but blocked by the platform security gate. No service/deployment was created. Do not represent staging as fully provisioned.
+- PR #19 remains open/unmerged and is mergeable at head `7a25b9bf2cdd43f436e67c41624db3f881dadf02`; CodeQL and Workspace integration validation passed on that SHA.
+- Next action: finish the Render staging service through an approved secure path, wire only the isolated Neon staging database, provision staging-only admin credentials, upload the owner-approved private file through the admin UI, and complete end-to-end delivery checks. Keep PR #19 unmerged and do not begin the storefront redesign until then.
