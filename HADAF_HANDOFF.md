@@ -29,7 +29,7 @@ No tests or runtime checks were run because no local checkout/runtime is availab
 
 ## Next task — continue after review
 1. Review the security branch diff and complete the focused tests in a local checkout.
-2. Prepare a controlled migration of the actual delivery asset to `StoredFile(kind="file")` through the authenticated admin upload flow; verify staging checkout and paid-order download end-to-end.
+2. Treat any external access destination in the legacy asset as disclosed and revoke/replace it. Then migrate the actual delivery asset to `StoredFile(kind="file")` through the authenticated admin upload flow; verify staging checkout and paid-order download end-to-end.
 3. Only after the private replacement is verified, propose removal of the legacy tracked file from the current tree and a separate owner-approved Git-history remediation plan.
 4. Then review remaining download-token edge cases and admin hardening. Do not merge, deploy, or alter production without explicit approval.
 
