@@ -143,6 +143,7 @@ The focused security review is complete. The immediate next task is to validate 
 
 ### Open risks and required operational work
 - The tracked legacy asset remains in the repository/history on `main`. Do not remove it or rewrite history until the private replacement is uploaded and verified; history rewriting also needs an explicit owner-approved plan because forks/caches may retain copies.
+- Treat any external access destination embedded in the legacy asset as disclosed; revoke or replace that destination before relying on the private replacement.
 - The production database's current `Product.fileKey`, `StoredFile` rows, and actual deployed download behavior were not accessible and remain unverified.
 - Legacy filesystem keys are still supported for backward compatibility; staging must verify the intended private storage mode and file existence before checkout is enabled.
 - No production record, payment setting, live order, or deployment was changed.
