@@ -52,3 +52,9 @@ Do not merge PRs, push to main, deploy to Render, rewrite Git history, delete da
 
 ## Continuation instruction
 Start by reading the three HADAF files above and verify current GitHub branch/PR/check state. Then inspect only the delivery-path files required for the next task. Do not repeat the full repository inventory.
+
+## Latest continuation update — fail-closed delivery validation
+- Tightened `databaseDeliveryFileIds` so it rejects any legacy filesystem key, missing key, empty DB ID, or whitespace-padded ID. It now accepts only valid `db:<id>` keys and deduplicates IDs.
+- Expanded unit tests for those cases. The checkout route's existing 409 guard now blocks legacy-path products before order creation, then verifies all DB file IDs exist as `StoredFile(kind="file")`.
+- Next: merge the documentation-only PR #17 after confirming its successful checks, retarget PR #18 to `main` so the security changes receive the repository's CI workflow, and inspect the resulting test/build evidence. Then continue with private asset migration only when a staging admin/database and owner-approved artifact are actually connected.
+- No test result is claimed for the new PR #18 head yet; no production database, payment, or deployment settings were changed by these commits.
