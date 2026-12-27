@@ -116,9 +116,9 @@ PR #16 contains earlier work on product-detail gallery accessibility, bilingual 
 13. Validate performance and staged load targets; do not claim a concurrency target without load-test evidence.
 14. Finish legal/support content, email deliverability, SEO, and launch operations.
 
-## 10. Exact next task
+## 10. Next task
 
-**Next task: perform a focused security and delivery-path review of the current `main` implementation for the Freelancer Business Manager asset and download fulfillment.** Start with the product seed/bootstrap file, Prisma product/file/download models, authenticated admin upload route, and download route. Determine whether the deployed intended path uses `db:<StoredFile id>`, a local private file key, or another supported storage mode. Do not open or expose the private asset contents. Do not alter production records, rewrite Git history, or merge PRs. Update this status and handoff with code-level evidence before proposing remediation.
+The focused security review is complete. The immediate next task is to validate PR #18 in a local checkout (Vitest, typecheck, lint, build), then arrange a private replacement upload and staging end-to-end delivery test before removing the legacy tracked asset or planning any history rewrite.
 
 
 ## 11. Focused private-delivery security review — 2026-12-27
@@ -134,6 +134,7 @@ PR #16 contains earlier work on product-detail gallery accessibility, bilingual 
 - The legacy private delivery file is tracked in the public repository tree. Git history shows it was introduced in commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb` on 2026-12-07. Its content was not opened for this review. Removing it from the current tree alone will not erase historical copies.
 
 ### Changes prepared on the security branch
+- Tracked in [PR #18](https://github.com/talatmohamed854-dot/hadaf-store-/pull/18), currently a draft based on the protocol branch; retarget it to `main` after PR #17 is merged.
 - Added `/private-files/` to `.gitignore` to prevent future untracked private assets from being added accidentally. This does not untrack or erase the existing committed file.
 - Changed seed behavior so re-seeding preserves an existing uploaded delivery key; newly seeded products have no delivery key until an admin uploads one.
 - Changed bootstrap so a newly created product has no delivery key until private upload.
