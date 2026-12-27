@@ -175,3 +175,10 @@ The remaining cutover requires all of the following:
 - The existing checkout route already returns HTTP 409 when the helper returns `null`, so legacy-file products now fail closed before an order is created. Valid DB keys are still checked against `StoredFile(kind="file")`.
 - These are source changes only. PR #19's CodeQL and workspace validation workflows were triggered after the final status update; review their latest outcomes before merge.
 - This does not migrate the real product file or validate the deployed database. The private upload and staging fulfillment checks remain mandatory.
+
+### CI validation and delivery artifact preparation — 2026-12-27
+- PR #19 head `ede2e87bb163de99f38f22cd2497e302db167b51` completed the repository validation workflow successfully: Prisma schema validation, client generation, disposable PostgreSQL schema application, migration compatibility check, TypeScript typecheck, lint, Vitest, and production build all passed.
+- CodeQL security analysis also completed successfully on the same head.
+- Located the owner-provided `Freelancer-Business-Manager-Access-v2.html` in the Library. Prepared a private local replacement artifact that updates its Google Sheets copy destination to the current product sheet reference. The original file contents and access URL were not copied into repository source, PR text, or status documentation.
+- Prepared artifact path: `/mnt/data/files/HADAF-Freelancer-Business-Manager-Access.html`. It has not been uploaded to any admin environment.
+- Delivery-security phase remains blocked on a real staging environment with a separate database and authenticated admin upload session. No Render or production database access is connected to this session. Do not merge/deploy the fail-closed checkout change until the operational impact and staging migration are confirmed.
