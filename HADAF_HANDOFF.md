@@ -84,3 +84,14 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Creating a new Render staging web service was attempted but blocked by the platform security gate. No service/deployment was created. Do not represent staging as fully provisioned.
 - PR #19 remains open/unmerged and is mergeable at head `7a25b9bf2cdd43f436e67c41624db3f881dadf02`; CodeQL and Workspace integration validation passed on that SHA.
 - Next action: finish the Render staging service through an approved secure path, wire only the isolated Neon staging database, provision staging-only admin credentials, upload the owner-approved private file through the admin UI, and complete end-to-end delivery checks. Keep PR #19 unmerged and do not begin the storefront redesign until then.
+
+
+## Current handoff — isolated staging service live (2026-12-27)
+- The separate Neon staging project and database are confirmed empty before first initialization; no production records were copied.
+- Render service `hadaf-staging-security` is live at https://hadaf-staging-security.onrender.com, deployed from `hadaf-staging-security` at commit `85199bbdc98350b42b90391d58b0d36f78f9fd28`. Auto-deploy is off.
+- Docker build, Prisma schema initialization, baseline/workspace migration resolution, `migrate deploy`, bootstrap, and Next.js startup completed. Render marked the deployment live.
+- Staging DB contains the expected 20 tables and the seeded product with `fileKey=null`; there are zero admin users and zero StoredFile rows.
+- Environment variable keys set: `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_API_KEY`, `NODE_ENV`. Values are intentionally not recorded here.
+- Next owner-only action: set staging-only `ADMIN_EMAIL` and `ADMIN_PASSWORD` directly in Render Dashboard, without sharing either value in chat. Then trigger one staging redeploy so bootstrap can create the admin account.
+- After admin login, upload the owner-approved private artifact through the admin UI and execute all delivery security tests. Keep PR #19 open/unmerged. Do not touch production or begin storefront UI before this is complete.
+- The health endpoint could not be independently fetched from this environment; Render deploy status/logs confirm service startup, but HTTP health verification remains pending.
