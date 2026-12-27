@@ -12,9 +12,14 @@ async function main() {
     currency: 'USD',
     category: 'Templates',
     featured: true,
-    active: true,
-    fileKey: 'freelancer-business-manager-access.html'
+    active: true
   };
-  await db.product.upsert({ where: { slug: product.slug }, update: product, create: product });
+  await db.product.upsert({
+    where: { slug: product.slug },
+    // Preserve an uploaded private delivery key when re-seeding.
+    update: product,
+    // A new product must remain unavailable for sale until a private file is uploaded.
+    create: { ...product, fileKey: null }
+  });
 }
 main().finally(() => db.$disconnect());
