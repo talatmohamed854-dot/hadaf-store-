@@ -199,3 +199,31 @@ The remaining cutover requires all of the following:
 - Attempted to provision a separate Render staging web service from PR #19 with only staging-specific database/auth credentials and no production payment secrets. The create-service action was blocked by the platform security gate; no Render staging service or deployment was created. Do not claim staging web deployment is ready.
 - Current PR #19 was re-fetched: open, unmerged, mergeable, head `7a25b9bf2cdd43f436e67c41624db3f881dadf02`. CodeQL and Workspace integration validation both passed for that exact head.
 - Security phase remains open. Next: establish the staging Render service using a secure approved flow, initialize its schema on the isolated staging DB, create staging-only admin access, upload the owner-approved private delivery artifact, then run checkout/paid-download/expiry/download-limit/public-media isolation tests. Do not merge PR #19, change production, or start storefront UI work before these checks pass.
+
+
+## Superseding live staging checkpoint — 2026-12-27 16:28 UTC
+This section supersedes the older staging statements above that said no Render staging service existed or that the Neon staging database might contain production data.
+
+### Verified infrastructure
+- Neon staging project: `hadaf-staging` (`twilight-shape-09755650`), default branch `staging` (`br-sweet-heart-bogmpmqi`), database `hadaf_staging`.
+- Before deployment, the staging database had **zero application tables**. It is a separate Neon project, not a production clone.
+- Render staging service: `hadaf-staging-security` (`srv-dcojnkvb9u1s73f58iag`), URL: https://hadaf-staging-security.onrender.com
+- Service deploys from branch `hadaf-staging-security`, commit `85199bbdc98350b42b90391d58b0d36f78f9fd28` (the current PR #19 head at deployment time), using the repository Dockerfile. Auto-deploy is disabled.
+- The Docker build succeeded. Render reports the deployment as `live`; Next.js reported `Ready`.
+- The startup migration script safely initialized the empty staging schema, marked the legacy baseline and workspace migration as applied, and reported no pending migrations.
+- Bootstrap created the initial catalog product with `fileKey = null`, explicitly requiring a private delivery upload before sales.
+- Post-deployment read-only database checks found 20 expected application/migration tables, one initial product, zero admin users, and zero StoredFile rows.
+- Staging service environment-variable names were verified as `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_API_KEY`, and `NODE_ENV`. Secret values were not read back or exposed.
+- Production services `hadaf-store` and `hadaf-shop`, their environment variables, and the production database were not modified.
+
+### Remaining blockers — security phase stays open
+1. Create staging-only admin credentials by setting `ADMIN_EMAIL` and `ADMIN_PASSWORD` directly in the Render service environment (never paste them into chat). The current staging database has no admin user.
+2. Verify the staging admin login, then upload the owner-approved private delivery artifact through the authenticated admin upload interface.
+3. Verify the product is linked to a valid `db:<StoredFile id>` key.
+4. Run staging end-to-end tests: checkout fail-closed behavior, paid-order download authorization, token expiry, download limits, and public-media isolation.
+5. Resolve the legacy tracked delivery asset and Git-history exposure in a separately planned remediation. Do not rewrite Git history without a separate explicit decision.
+6. Do not merge PR #19, change production, or begin storefront UI work until the staging delivery tests and production cutover impact are reviewed.
+
+### Notes
+- The external health endpoint could not be independently fetched from this execution environment. Render's own deployment state and startup logs are the evidence for service readiness; treat HTTP health verification as still pending.
+- Build output contained non-blocking Autoprefixer warnings in `app/workspace/workspace.css` and an npm deprecation notice for ESLint 8.57.1. Do not confuse these warnings with a failed build.
