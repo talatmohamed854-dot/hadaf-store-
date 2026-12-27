@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { readLang, type Lang } from '@/lib/i18n';
 
 type Props = {
@@ -28,7 +28,7 @@ export default function ProductDetailGallery({ images, productName, imageAlt }: 
     };
   }, []);
 
-  function handleGalleryKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+  function handleGalleryKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (images.length < 2) return;
     let next = active;
     if (event.key === 'ArrowRight') next = (active + 1) % images.length;
