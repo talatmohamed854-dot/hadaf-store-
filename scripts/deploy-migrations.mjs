@@ -35,6 +35,7 @@ function resolveAppliedOnce(migrationName) {
   }
 }
 
+console.log("HADAF: checking database schema before migrations.");
 try {
   const rows = await prisma.$queryRawUnsafe(`
     SELECT
@@ -47,6 +48,7 @@ try {
   `);
   const hasExistingStore = Boolean(rows[0]?.has_user_table);
   const tableCount = Number(rows[0]?.table_count ?? 0);
+  console.log(`HADAF: schema probe complete (existingStore=${hasExistingStore}, tableCount=${tableCount}).`);
 
   if (hasExistingStore) {
     resolveAppliedOnce(BASELINE_MIGRATION);
@@ -61,6 +63,9 @@ try {
   }
 } finally {
   await prisma.$disconnect();
+  console.log("HADAF: database probe disconnected.");
 }
 
+console.log("HADAF: applying pending Prisma migrations.");
 run(["migrate", "deploy"]);
+console.log("HADAF: migration deployment completed.");
