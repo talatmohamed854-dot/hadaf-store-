@@ -4,7 +4,8 @@
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Documentation branch:** `docs/hadaf-master-operating-system-2026-12-27`  
 **Security work branch:** `security/private-delivery-hardening-v2-2026-12-27`  
-**Documentation PR:** [#17 — Add HADAF master development operating system and handoff memory](https://github.com/talatmohamed854-dot/hadaf-store-/pull/17) (draft; not merged)
+**Documentation PR:** [#17 — Add HADAF master development operating system and handoff memory](https://github.com/talatmohamed854-dot/hadaf-store-/pull/17) (draft; not merged)  
+**Security PR:** [#18 — Harden private product delivery setup and checkout validation](https://github.com/talatmohamed854-dot/hadaf-store-/pull/18) (draft; depends on PR #17; not merged)
 
 ## Current state
 - The existing HADAF store repository is the project to continue; do not create a replacement.
