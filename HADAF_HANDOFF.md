@@ -2,7 +2,8 @@
 
 **Updated:** 2026-12-27  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
-**Documentation branch:** `docs/hadaf-master-operating-system-2026-12-27`
+**Documentation branch:** `docs/hadaf-master-operating-system-2026-12-27`  
+**Documentation PR:** [#17 — Add HADAF master development operating system and handoff memory](https://github.com/talatmohamed854-dot/hadaf-store-/pull/17) (draft; not merged)
 
 ## Current state
 - The existing HADAF store repository is the project to continue; do not create a replacement.
