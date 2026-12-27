@@ -155,7 +155,7 @@ The focused security review is complete. The immediate next task is to review th
 
 
 ### Delivery security phase — execution blocker (2026-12-27)
-The code-level remediation is prepared in PR #18, but this phase is **not complete** and the next phase must not begin yet.
+The code-level remediation is prepared in PR #19, but this phase is **not complete** and the next phase must not begin yet.
 
 The remaining cutover requires all of the following:
 1. A staging environment with its own database and admin session; production is not a safe substitute for first-time migration validation.
@@ -169,9 +169,9 @@ The remaining cutover requires all of the following:
 **Validation limitation:** PR #18 was closed as superseded. PR #19 triggered CodeQL and workspace validation after targeting main; final outcomes are pending. The local clone attempt failed because this execution environment could not resolve github.com. Vitest, typecheck, lint, build, and end-to-end tests remain unexecuted.
 
 ### Fail-closed checkout correction — 2026-12-27
-- Re-reviewed the checkout guard in PR #18 and found that the initial helper ignored legacy filesystem keys; that allowed a product with a legacy path to pass the new database-file check.
-- Updated `lib/product-delivery.ts` so checkout validation returns `null` unless every selected product has a well-formed `db:<id>` key. Empty and whitespace-padded IDs are rejected; duplicate IDs are deduplicated.
+- Re-reviewed the checkout guard in the initial PR #18 implementation and corrected it in PR #19 and found that the initial helper ignored legacy filesystem keys; that allowed a product with a legacy path to pass the new database-file check.
+- Updated `lib/product-delivery.ts` in PR #19 so checkout validation returns `null` unless every selected product has a well-formed `db:<id>` key. Empty and whitespace-padded IDs are rejected; duplicate IDs are deduplicated.
 - Expanded `tests/product-delivery.test.ts` to cover legacy path rejection, missing keys, empty IDs, whitespace-padded IDs, and valid duplicate IDs.
 - The existing checkout route already returns HTTP 409 when the helper returns `null`, so legacy-file products now fail closed before an order is created. Valid DB keys are still checked against `StoredFile(kind="file")`.
-- These are source changes only. The PR head has not yet produced CI results; do not claim tests passed until the GitHub Actions validation workflow completes.
+- These are source changes only. PR #19's CodeQL and workspace validation workflows were triggered after the final status update; review their latest outcomes before merge.
 - This does not migrate the real product file or validate the deployed database. The private upload and staging fulfillment checks remain mandatory.
