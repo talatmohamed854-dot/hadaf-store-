@@ -67,3 +67,11 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Prepared local artifact: `/mnt/data/files/HADAF-Freelancer-Business-Manager-Access.html`.
 - **Do not merge/deploy PR #19 yet.** The production product's current `fileKey` is unknown, and fail-closed checkout may block new orders until the private DB file is uploaded. First obtain an isolated staging database/admin upload session, upload the prepared artifact through the authenticated admin UI, and verify checkout plus paid-order download/expiry/limits/public-media isolation. Then plan production cutover.
 - No secrets should be pasted into chat. Use an authorized secure connection or staging setup to provide access.
+
+
+## Latest verified continuation checkpoint — 2026-12-27
+- Current PR #19 head: `2487708a482f8999aac028ea5dee7eefac51c3fb`; PR remains open and unmerged.
+- Rechecked workflow runs for this exact SHA: CodeQL security analysis and Workspace integration validation both completed successfully. This supersedes older notes saying CI was pending/running and the prior `ede2e87...` checkpoint.
+- Automated code validation is complete for the current PR head. The security phase is **not** complete: isolated staging database/admin access, private artifact upload, checkout and paid-order download verification, expiry/download-limit checks, and public-media isolation checks remain unavailable.
+- Do not merge/deploy PR #19 until staging migration and the production cutover plan are verified. Do not remove the legacy tracked file or rewrite history yet.
+- Next action is to obtain a separate staging environment and authorized admin upload session, then perform the private file migration and end-to-end tests. If that access cannot be provided in this session, stop at this exact blocker; do not begin storefront redesign.
