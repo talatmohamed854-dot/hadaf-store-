@@ -151,3 +151,18 @@ The focused security review is complete. The immediate next task is to validate 
 ### Validation status
 - Source-level review only. No local checkout/runtime was available, so Vitest, typecheck, lint, build, staging checkout, and paid-order download tests have not been run.
 - Existing PRs #3, #5, and #7 remain separate and unmerged; this branch implements the relevant safe portions without deleting the current delivery asset.
+
+
+### Delivery security phase — execution blocker (2026-12-27)
+The code-level remediation is prepared in PR #18, but this phase is **not complete** and the next phase must not begin yet.
+
+The remaining cutover requires all of the following:
+1. A staging environment with its own database and admin session; production is not a safe substitute for first-time migration validation.
+2. The owner-controlled original delivery artifact (or an owner-approved replacement). Do not retrieve or print the legacy committed asset's contents in chat or PRs.
+3. Upload the artifact through the existing authenticated admin product upload control. The admin UI already supports upload and returns a `db:<StoredFile id>` key; save that key to the product only after verifying the upload.
+4. Verify staging checkout rejects missing/invalid delivery keys, then verify a paid test order can download the correct private file, expiry and download limits work, and no public media route serves the private file.
+5. After successful staging verification, remove the legacy file from the current repository tree and create a separate, carefully reviewed Git-history remediation plan. Rotate/revoke any external access destination previously embedded in the legacy asset.
+
+**Access limitation:** No staging database/admin session or authorized file upload channel is connected to this GitHub session. GitHub repository access cannot read or modify Render environment variables, database rows, or authenticated admin sessions. No deployment or production mutation was attempted.
+
+**Validation limitation:** Repository Actions returned no workflow runs for PR #18's head commit; no CI result is available. The local clone attempt failed because this execution environment could not resolve github.com. Vitest, typecheck, lint, build, and end-to-end tests remain unexecuted.
