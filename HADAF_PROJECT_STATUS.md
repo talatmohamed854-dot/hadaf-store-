@@ -1,0 +1,121 @@
+# HADAF — Project Status
+
+**Status snapshot:** 2026-12-27  
+**Repository:** `talatmohamed854-dot/hadaf-store-`  
+**Default branch reviewed:** `main`  
+**Latest observed main commit:** `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7` — “Sync document language with storefront language toggle” (2026-12-22).  
+**Evidence limitation:** This snapshot was assembled from GitHub repository files, commit/PR metadata, and documentation. No local checkout or production runtime was available for this installation. Uncommitted local changes, deployed database state, live payment configuration, and actual production behavior are therefore **not verified**.
+
+## 1. Project purpose
+
+HADAF is a bilingual Arabic/English digital-products store. Its current seeded/catalog product is HADAF Freelancer Business Manager. The longer-term direction is to integrate the Freelancer Business Manager workspace into the same store while preserving store accounts, orders, payment controls, and secure digital delivery.
+
+Do not create a replacement project. Continue the existing repository and preserve its current product and customer data model.
+
+## 2. Technology and architecture observed
+
+- Next.js 15 App Router.
+- React 19 and TypeScript 5.8.
+- Prisma 6 with PostgreSQL.
+- Node.js 20+ is specified in the README local setup.
+- Vitest tests; ESLint; TypeScript typecheck; Next.js production build.
+- Dockerfile and Render configuration are present.
+- README describes Render free web service + Neon PostgreSQL mode, including database-backed uploaded files.
+- Optional Upstash Redis rate limiting and Resend transactional email are documented.
+- Main application areas include `app/`, `components/`, `lib/`, `prisma/`, `modules/freelancer-manager/`, `docs/`, `scripts/`, and `load/`.
+
+Observed package scripts: `dev`, `build`, `start`, `lint`, `db:push`, `db:seed`, `bootstrap`, `admin:create`, `typecheck`, `test`, `smoke`, and `backup`.
+
+## 3. Product and business context
+
+- The verified catalog/seed product is Freelancer Business Manager; README states the initial seed price is USD 12.00. This is repository documentation, not confirmation of the live production price.
+- Product gallery assets are documented under `public/images/products/freelancer-business-manager/`.
+- The private delivery asset is described as an HTML access/instructions page that directs the buyer to create a Google Sheets copy; it is not the spreadsheet itself.
+- Never copy private delivery contents or access links into public docs, code, logs, or PR descriptions.
+- Storefront language and product text are intended to support Arabic and English.
+
+## 4. Functionality described as implemented in repository documentation — runtime not independently verified
+
+- Database-backed product catalog and product API.
+- Responsive bilingual storefront, product categories, search, product detail page, and image gallery.
+- Cart stored in browser local storage and linked to real database product IDs.
+- Checkout creates pending orders using server-side product prices; it does not itself collect or confirm payment.
+- Manual USDT TRC20 flow is described: customer submits TXID; owner verifies deposit and confirms order from admin.
+- Generic signed HMAC-SHA256 webhook contract, atomic payment-event/order handling, and protected download-token logic are described. This is an internal adapter contract, not an integrated payment provider.
+- Customer login/account, admin login/dashboard, product upload, order management, settings, order lookup, password reset, and optional Resend emails are described in README.
+- Private download tokens are documented with 30-day expiry and a five-download limit.
+- Health endpoint, Vitest tests, smoke script, load-test script, and backup script are documented.
+- Freelancer Manager integration paths such as `/workspace` are present in the repository documentation/package lint scope, but access control and end-to-end workspace isolation still require validation.
+
+These items must not be called production-verified until tested against the relevant environment.
+
+## 5. Confirmed documentation and readiness gaps
+
+- README explicitly describes the repository as a development build, not production-ready.
+- `docs/API.md` still describes the admin API key as a temporary guard and lists multiple launch-critical requirements.
+- `docs/LAUNCH_CHECKLIST.md` leaves provider integration, admin hardening, storage, backups, monitoring, load testing, and release checks unchecked.
+- `docs/REMAINING_STEPS_AR.md` contains an older owner-action list and says a full local build/test run is required; reconcile it with newer README changes rather than following it blindly.
+- Some documentation is inconsistent about admin authentication and delivery implementation. Inspect the actual current code before changing or asserting those behaviors.
+- No root `CLAUDE.md`, `AGENTS.md`, or existing HADAF master/status/handoff protocol files were found in the reviewed main tree. A new `CLAUDE.md` pointer is added with this protocol installation.
+- No production deployment, live payment provider, live database, or live customer order was tested in this status snapshot.
+
+## 6. Open pull requests observed on 2026-12-27
+
+All are open; none was merged as part of protocol installation.
+
+| PR | Topic | State / key note |
+|---|---|---|
+| #16 | Product detail gallery accessibility and bilingual descriptions | Draft; created on a separate branch during the prior session. CI checks were observed running; not verified here as passed. |
+| #8 | Blue motion storefront design | Open, not mergeable at last inspection; visual/browser validation and CI pending. |
+| #14 | Navy storefront theme/navigation | Draft; branch reported 35 commits behind main. |
+| #15 | CI workflow addition | Draft; review for overlap with existing CodeQL/workspace validation workflows. |
+| #3 | Remove exposed digital product file | Draft; deleting current-tree copy does not remove Git history exposure. Coordinate a verified backup/history remediation and private delivery migration. |
+| #5 | Keep product delivery keys stable during bootstrap | Open; upload/verify genuine private product asset before relying on the migration. |
+| #6 | Backup integrity | Open; requires staging validation. |
+| #7 | Validate private delivery files before checkout | Open; production was not exercised. |
+| #9–#13 | Dependabot dependency/action updates | Open; review compatibility and CI before merging. |
+
+Do not merge or close these PRs without owner approval. Re-check current PR state before acting; this table is a dated snapshot.
+
+## 7. Verified tasks during protocol installation
+
+- Inspected the root tree and existing instruction/documentation files.
+- Confirmed there was no root Claude instruction file or existing HADAF master protocol/status/handoff file on main.
+- Read README, API notes, launch checklist, remaining-steps guide, deployment guide, Freelancer Manager integration plan, package scripts, and .gitignore.
+- Reviewed recent main commits and selected open PR metadata.
+- Created a dedicated documentation branch: `docs/hadaf-master-operating-system-2026-12-27`.
+- Added this protocol, status, handoff, and a root Claude instruction pointer on that branch.
+- No storefront, business logic, payment code, database schema, product assets, production settings, or live data were changed by protocol installation.
+- No test/build command was run: this was a GitHub documentation-only operation and no local runtime/dependency environment was available. File persistence was verified by reading the updated files back from GitHub.
+
+## 8. Prior-session code work kept separate
+
+PR #16 contains earlier work on product-detail gallery accessibility, bilingual image alt descriptions, keyboard navigation, and language synchronization. It is isolated on `work/continue-product-gallery-2026-12-27`, not part of main and not part of this documentation-only installation. Keep it separate; inspect its CI and visual behavior before any merge proposal.
+
+## 9. Prioritized remaining work
+
+### P0 — Protect product delivery and production data
+1. Resolve private product asset exposure and Git-history risk with a verified backup and owner-approved remediation plan.
+2. Confirm where the real product access asset is stored in the deployed environment; migrate to private database/object storage as intended.
+3. Verify paid-order download authorization, token limits/expiry, and no public/permanent asset URL exposure.
+
+### P1 — Establish a verified, secure launch baseline
+4. Reconcile documentation with current implementation, especially admin authentication, file delivery, payment confirmation, and free-hosting behavior.
+5. Run install, typecheck, lint, tests, production build, and focused smoke tests in a reproducible local/staging environment.
+6. Test the complete manual USDT order lifecycle in staging without using real funds; keep payment confirmation owner-controlled.
+7. Replace temporary admin access patterns if still present; verify secure sessions, roles, MFA plan, CSRF/origin checks, and rate limiting.
+8. Verify backup and restore, database migrations, monitoring, and persistent file behavior on the selected host.
+
+### P2 — Complete the integrated business workspace
+9. Continue the documented Freelancer Business Manager integration only after reviewing schema/auth boundaries and test coverage.
+10. Verify workspace membership isolation, role permissions, customer/account mapping, and store purchase entitlement checks.
+
+### P3 — Storefront quality and scale
+11. Review PR #8 blue motion design and align it with the approved HADAF blue/navy identity; test mobile, keyboard, and reduced-motion behavior.
+12. Review gallery PR #16 independently.
+13. Validate performance and staged load targets; do not claim a concurrency target without load-test evidence.
+14. Finish legal/support content, email deliverability, SEO, and launch operations.
+
+## 10. Exact next task
+
+**Next task: perform a focused security and delivery-path review of the current `main` implementation for the Freelancer Business Manager asset and download fulfillment.** Start with the product seed/bootstrap file, Prisma product/file/download models, authenticated admin upload route, and download route. Determine whether the deployed intended path uses `db:<StoredFile id>`, a local private file key, or another supported storage mode. Do not open or expose the private asset contents. Do not alter production records, rewrite Git history, or merge PRs. Update this status and handoff with code-level evidence before proposing remediation.
