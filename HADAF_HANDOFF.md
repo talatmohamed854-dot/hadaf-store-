@@ -84,3 +84,13 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Creating a new Render staging web service was attempted but blocked by the platform security gate. No service/deployment was created. Do not represent staging as fully provisioned.
 - PR #19 remains open/unmerged and is mergeable at head `7a25b9bf2cdd43f436e67c41624db3f881dadf02`; CodeQL and Workspace integration validation passed on that SHA.
 - Next action: finish the Render staging service through an approved secure path, wire only the isolated Neon staging database, provision staging-only admin credentials, upload the owner-approved private file through the admin UI, and complete end-to-end delivery checks. Keep PR #19 unmerged and do not begin the storefront redesign until then.
+
+
+## Latest verified continuation — 2026-12-28
+- Staging Render service `hadaf-staging-security` is Live at `https://hadaf-staging-security.onrender.com`; latest observed deployment commit is `897c00936fb20b4ca1425effe0cefc3165f06f56`.
+- Staging Neon target: project `twilight-shape-09755650`, branch `br-sweet-heart-bogmpmqi`, database `hadaf_staging`. Render logs confirm startup reached Ready and Prisma had no pending migrations after safely skipping an already-applied baseline.
+- Staging DB currently has one ADMIN, one active Freelancer Business Manager product, a NULL `fileKey`, and zero `StoredFile` rows. The original workbook is available in the working container but not uploaded.
+- Upload is supported by the existing admin UI: sign in at `https://hadaf-staging-security.onrender.com/admin`, edit Freelancer Business Manager, choose the original `.xlsx` under Private file, then save. This is the sole owner-side action still required to transfer the file; do not send credentials or secrets in chat.
+- After upload, re-check the staging DB and run checkout/paid-download/expiry/download-limit/public-media isolation tests. Do not merge PR #19, touch production, remove the legacy tracked file, rewrite history, or start UI redesign before the security phase passes.
+- PR #19 is open/unmerged/mergeable; observed head `8ded851afa4eeb3128bd3d90f44d345b4a5811a2`. CodeQL and Workspace integration validation passed on that head. The Render staging deployment uses a separate staging branch and commit.
+- Status documentation updated in the same security branch. No production DB, production service, payment settings, or live orders were changed.
