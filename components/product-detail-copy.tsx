@@ -10,11 +10,12 @@ type Props = {
   descriptionAr: string;
   category: string;
   price: string;
+  isFree: boolean;
 };
 
 type CartLine = { productId: string; quantity: number };
 
-export default function ProductDetailCopy({ productId, name, nameAr, description, descriptionAr, category, price }: Props) {
+export default function ProductDetailCopy({ productId, name, nameAr, description, descriptionAr, category, price, isFree }: Props) {
   const [lang, setLang] = useState<Lang>('en');
   const [added, setAdded] = useState(false);
   const [cartCount, setCartCount] = useState(0);
@@ -63,11 +64,11 @@ export default function ProductDetailCopy({ productId, name, nameAr, description
       <div className="product-detail-price" dir="ltr">{price}</div>
       <div className="product-detail-actions">
         <button className="button primary" type="button" onClick={addToCart}>
-          {added ? (ar ? 'أُضيف إلى السلة ✓' : 'Added to cart ✓') : (ar ? 'أضف إلى السلة' : 'Add to cart')}
+          {isFree ? (ar ? 'احصل على النسخة المجانية' : 'Get free version') : added ? (ar ? 'أُضيف إلى السلة ✓' : 'Added to cart ✓') : (ar ? 'أضف إلى السلة' : 'Add to cart')}
         </button>
         {cartCount > 0 && <a className="text-link" href="/checkout">{ar ? `إتمام الشراء · السلة (${cartCount})` : `Go to checkout · Cart (${cartCount})`} →</a>}
       </div>
-      <p className="product-detail-note">{ar ? 'منتج رقمي · يتم التسليم عبر الإنترنت بعد تأكيد الدفع.' : 'Digital product · Online delivery after payment confirmation.'}</p>
+      <p className="product-detail-note">{isFree ? (ar ? 'منتج مجاني · يظهر رابط التنزيل مباشرة بعد إنشاء الطلب.' : 'Free product · Your download link appears immediately after the order is created.') : (ar ? 'منتج رقمي · يتم التسليم عبر الإنترنت بعد تأكيد الدفع.' : 'Digital product · Online delivery after payment confirmation.')}</p>
       <a className="text-link" href="/orders">{ar ? 'تتبع الطلب' : 'Track an order'} →</a>
     </div>
   );
