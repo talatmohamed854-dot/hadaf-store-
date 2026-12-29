@@ -11,8 +11,6 @@ const checkoutSchema = z.object({ email: z.string().trim().email().max(254), ite
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   if (!(await allowRequest(`checkout:${ip}`, 6, 60))) return NextResponse.json({ error: 'Too many checkout attempts. Please wait and try again.' }, { status: 429, headers: { 'Retry-After': '60' } });
-  const payment = getPaymentInstructions();
-  if (!payment) return NextResponse.json({ error: 'Payments are not configured yet. Please contact support.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   const parsed = checkoutSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid checkout details', details: parsed.error.flatten() }, { status: 400 });
@@ -40,6 +38,10 @@ export async function POST(request: NextRequest) {
   if (products.some(p => p.currency !== currency)) return NextResponse.json({ error: 'Mixed currencies are not supported in one order' }, { status: 400 });
   const totalCents = products.reduce((sum, p) => sum + p.priceCents * (quantities.get(p.id) ?? 0), 0);
   if (!Number.isSafeInteger(totalCents) || totalCents < 0) return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
+  // Payment configuration is checked only after product and private-file validation.
+  // This keeps invalid delivery configurations from being masked by a missing payment setup.
+  const payment = getPaymentInstructions();
+  if (!payment) return NextResponse.json({ error: 'Payments are not configured yet. Please contact support.' }, { status: 503 });
   const publicRef = `HDF-${Date.now().toString(36).toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`;
   const sessionUser = await getSessionUser();
   const order = await db.order.create({ data: { publicRef, userId: sessionUser?.id, email: parsed.data.email.toLowerCase(), currency, totalCents, items: { create: products.map(p => ({ productId: p.id, quantity: quantities.get(p.id)!, unitPriceCents: p.priceCents })) } }, select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, createdAt: true } });
