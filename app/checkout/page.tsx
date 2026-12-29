@@ -33,7 +33,20 @@ export default function CheckoutPage() {
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) setCart(parsed.filter((x): x is CartLine => x && typeof x.productId === 'string' && Number.isInteger(x.quantity) && x.quantity > 0));
     } catch { setCart([]); }
-    fetch('/api/products').then(r => r.json()).then(data => setProducts(Array.isArray(data.products) ? data.products : [])).catch(() => setError(t[readLang()].load));
+    fetch('/api/products', { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('Product list unavailable'); return r.json(); })
+      .then(data => {
+        if (!Array.isArray(data.products)) throw new Error('Invalid product list');
+        const activeProducts: Product[] = data.products;
+        setProducts(activeProducts);
+        const activeIds = new Set(activeProducts.map(product => product.id));
+        setCart(current => {
+          const next = current.filter(line => activeIds.has(line.productId));
+          try { localStorage.setItem('hadaf-cart', JSON.stringify(next)); } catch { /* ignore storage failures */ }
+          return next;
+        });
+      })
+      .catch(() => setError(t[readLang()].load));
   }, []);
   const lines = useMemo(() => cart.map(c => ({ ...c, product: products.find(p => p.id === c.productId) })).filter(c => c.product), [cart, products]);
   const total = lines.reduce((sum, line) => sum + line.product!.priceCents * line.quantity, 0);
@@ -51,7 +64,7 @@ export default function CheckoutPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, items: cart }) });
+      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, items: lines.map(({ productId, quantity }) => ({ productId, quantity })) }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || s.fail);
       setOrder(data.order); setPayment(data.payment ?? null); setDownloads(Array.isArray(data.downloads) ? data.downloads : []);
