@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     });
     const downloads = tokenRows.map(t => ({
       productName: t.productName,
-      url: new URL(`/api/download/${t.token}`, request.nextUrl.origin).toString(),
+      url: new URL(`/api/download/${t.token}`, process.env.NEXT_PUBLIC_STORE_URL || request.nextUrl.origin).toString(),
     }));
     void sendDeliveryEmail(email, order.publicRef, downloads);
     return NextResponse.json({ order, downloads, payment: null, nextStep: 'Your free product is ready to download.' }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
