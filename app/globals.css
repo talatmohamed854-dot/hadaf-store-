@@ -381,3 +381,11 @@ footer{background:#233b2b}
   .nav nav a{font-size:10px;white-space:nowrap}
   .nav nav .mobile-nav-link{display:inline-flex}
 }
+
+
+/* Free digital product delivery result */
+.free-downloads{margin:22px 0;padding:18px;border:1px solid #dce9dd;border-radius:14px;background:#f4f8f3}
+.free-downloads>p{margin:0 0 14px;color:#66766a;font-size:12px;line-height:1.7}
+.free-downloads>p:last-child{margin:0}
+.free-downloads .button{min-height:44px;justify-content:center;flex-wrap:wrap;overflow-wrap:anywhere}
+@media(max-width:560px){.free-downloads{padding:14px}.free-downloads .button{width:100%;gap:8px;font-size:11px}}
