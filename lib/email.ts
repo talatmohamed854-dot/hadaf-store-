@@ -19,6 +19,6 @@ export async function sendDeliveryEmail(to: string, orderRef: string, links: Del
 }
 
 export async function sendOrderCreatedEmail(to: string, orderRef: string, total: string): Promise<boolean> {
-  const base = (process.env.NEXT_PUBLIC_STORE_URL ?? '').replace(/\\/+$/, '');
+  let base = process.env.NEXT_PUBLIC_STORE_URL ?? '';\n  while (base.endsWith('/')) base = base.slice(0, -1);
   return sendEmail(to, `HADAF — ${orderRef}`, `تم إنشاء طلبك ${orderRef} بقيمة ${total}. أكمل الدفع وأرسل رقم العملية (TXID) من ${base}/orders\n\n---\nYour order ${orderRef} (${total}) was created. Complete payment and submit your transaction hash (TXID) at ${base}/orders`);
 }
