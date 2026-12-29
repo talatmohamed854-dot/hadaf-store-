@@ -227,3 +227,29 @@ This section supersedes the older staging statements above that said no Render s
 ### Notes
 - The external health endpoint could not be independently fetched from this execution environment. Render's own deployment state and startup logs are the evidence for service readiness; treat HTTP health verification as still pending.
 - Build output contained non-blocking Autoprefixer warnings in `app/workspace/workspace.css` and an npm deprecation notice for ESLint 8.57.1. Do not confuse these warnings with a failed build.
+
+
+## Verified staging continuation — 2026-12-29
+
+This section supersedes earlier statements in this file that said the staging database had no admin/product file upload or that the owner upload was still pending.
+
+### Current staging evidence
+- Render service `hadaf-staging-security` is configured on branch `hadaf-staging-security`; auto-deploy is disabled. The latest observed deployment is **Live** at commit `897c00936fb20b4ca1425effe0cefc3165f06f56`.
+- Render startup logs on 2026-12-29 show the staging database probe completed, Prisma found no pending migrations, and Next.js reached `Ready`.
+- The isolated Neon staging branch `br-sweet-heart-bogmpmqi` and database `hadaf_staging` are reachable. Read-only inspection confirms the active `freelancer-business-manager` product has a non-null `db:<StoredFile id>` key that resolves to a `StoredFile` row with `kind='file'`.
+- The linked workbook record is `HADAF Freelancer Business Manager.xlsx`, 165,566 bytes. The staging database currently contains four private-file records with the same filename and size; only one is linked to the active product. Do not delete the other records until references and upload history are reconciled.
+- Staging currently has zero orders. No paid test order or live order was created.
+- The deployed staging checkout source contains fail-closed validation: it rejects missing or malformed delivery keys, checks that each referenced database file exists with `kind='file'`, and rejects invalid products before creating an order.
+- PR #19 remains open and unmerged. Its CodeQL and Workspace integration validation workflows completed successfully; the workspace job included Prisma validation, disposable PostgreSQL migration compatibility, TypeScript, lint, unit tests, and production build.
+- Comparing staging and the PR branch shows they have diverged in their documentation/migration-diagnostics commits, although the relevant checkout and delivery helper source files match. Do not merge or retarget branches until the commit histories and deployment impact are reconciled.
+- The staging service is the only environment inspected for these changes. Production services, production database, payment settings, and live orders were not modified.
+
+### Remaining security verification
+1. Exercise checkout rejection paths in staging without creating a payable order.
+2. Complete a controlled staging-only paid-order/download flow, then verify token expiry, download limits, and that public media cannot serve private files. Keep all tests isolated from production and real payments.
+3. Reconcile the three unlinked duplicate private-file records before any cleanup.
+4. Resolve the legacy tracked delivery artifact and its Git-history exposure through a separate reviewed remediation plan; do not rewrite history as part of routine deployment.
+5. Do not merge PR #19, deploy to production, or start storefront redesign until the end-to-end security checks pass.
+
+### Evidence limitation
+The external health endpoint could not be reached from this execution environment. Render deployment state and startup logs establish that the service started, but an independent HTTP health response and the complete end-to-end fulfillment flow remain unverified.
