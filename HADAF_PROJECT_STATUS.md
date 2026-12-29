@@ -253,3 +253,38 @@ This section supersedes earlier statements in this file that said the staging da
 
 ### Evidence limitation
 The external health endpoint could not be reached from this execution environment. Render deployment state and startup logs establish that the service started, but an independent HTTP health response and the complete end-to-end fulfillment flow remain unverified.
+
+
+## Free-product launch preparation — 2026-12-29 (supersedes earlier status where conflicting)
+
+### Store changes implemented on staging
+- Checkout now validates that every product has a valid database-backed private file before creating an order.
+- A cart containing only zero-price products is fulfilled without payment configuration. It creates a FREE-provider order, hashed download tokens, expiry and download limits, and returns the download URL directly on the confirmation page.
+- Paid carts continue to require payment instructions; the free path does not bypass paid-order payment checks.
+- Storefront cards and product details label zero-price items as free. Order lookup distinguishes FREE orders from paid orders, and delivery instructions explain the different flows.
+- Delivery email wording is neutral and accurate for both free and paid fulfilment.
+- Public media lookup is restricted to StoredFile(kind=image); private product files remain behind token-based download.
+- Docker build now runs Prisma generation, TypeScript checking, unit tests, and the Next.js production build.
+- Latest verified test run: 31 tests passed across 9 test files, including free checkout, download-token enforcement, public-media isolation, and delivery-email wording.
+- Latest build completed successfully. The corresponding Render staging deployment was still in update_in_progress at the time of this status update; do not treat it as Live until Render confirms.
+
+### Free workbook prepared
+- Created a separate bilingual Excel free edition; the existing paid workbook was not modified.
+- Sheets: Start Here, Dashboard, Clients, Projects, Invoices, Settings.
+- Limits: 25 clients, 25 projects, 50 invoices.
+- Dashboard covers invoiced, collected, outstanding, overdue invoices, active projects, and client count.
+- Formula cells are protected; input cells are unlocked. Sample data is clearly identified for replacement.
+- Workbook recalculation and sample formulas were checked in LibreOffice.
+
+### Staging product record
+- Draft product slug: freelancer-business-manager-free.
+- Price: 0 USD; active=false.
+- fileKey is currently NULL. The draft is not publishable until the workbook is uploaded through the authenticated admin upload flow and linked as a private StoredFile(kind=file).
+- No test orders or download tokens were created. Production store, production database, and live orders remain untouched.
+
+### Remaining before launch
+1. Upload the prepared free workbook to the staging draft product using the admin upload flow; keep the product inactive until the file reference is verified.
+2. Verify the linked StoredFile record and run a real staging-only free checkout/download test.
+3. Verify the order lookup/reissue flow for a free order.
+4. Review product page copy and cover image, then confirm the free listing.
+5. Only after staging verification, plan the production listing. Do not change the paid product price or production data as part of this work.
