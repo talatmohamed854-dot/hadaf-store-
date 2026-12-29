@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install
 COPY . .
-RUN npx prisma generate && npm run build
+RUN npx prisma generate && npm run typecheck && npm test && npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
 # Private product files live in /app/private-files: mount a persistent volume there.
