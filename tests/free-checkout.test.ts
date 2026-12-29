@@ -65,7 +65,7 @@ describe('free product checkout', () => {
       order: { create: mocks.db.order.create },
       downloadToken: { createMany: mocks.db.downloadToken.createMany },
     };
-    mocks.db.$transaction.mockImplementation(async (callback: (tx: typeof tx) => unknown) => callback(tx));
+    mocks.db.$transaction.mockImplementation(async (callback: (transaction: any) => unknown) => callback(tx));
     mocks.sendDeliveryEmail.mockResolvedValue(true);
   });
 
