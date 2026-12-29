@@ -23,6 +23,7 @@ export async function POST(request: NextRequest) {
     select: {
       publicRef: true,
       status: true,
+      paymentProvider: true,
       currency: true,
       totalCents: true,
       createdAt: true,
