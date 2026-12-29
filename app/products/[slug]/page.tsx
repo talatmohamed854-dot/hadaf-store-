@@ -31,8 +31,9 @@ export default async function ProductDetailPage({ params }: Props) {
   });
   if (!product) notFound();
 
-  const price = (product.priceCents / 100).toFixed(2) + ' ' + product.currency;
-  const gallery = product.slug === 'freelancer-business-manager'
+  const isFree = product.priceCents === 0;
+  const price = isFree ? 'FREE / مجاني' : (product.priceCents / 100).toFixed(2) + ' ' + product.currency;
+  const gallery = (product.slug === 'freelancer-business-manager' || product.slug === 'freelancer-business-manager-free')
     ? [
         '/images/products/freelancer-business-manager/freelancer-business-manager-feature.png',
         '/images/products/freelancer-business-manager/freelancer-business-manager-workflow.png',
@@ -54,7 +55,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
         <div className="product-detail-copy">
           {product.featured && <span className="product-tag">FEATURED PRODUCT</span>}
-          <ProductDetailCopy productId={product.id} name={product.name} nameAr={product.nameAr} description={product.description} descriptionAr={product.descriptionAr} category={product.category} price={price} />
+          <ProductDetailCopy productId={product.id} name={product.name} nameAr={product.nameAr} description={product.description} descriptionAr={product.descriptionAr} category={product.category} price={price} isFree={isFree} />
         </div>
       </section>
     </main>
