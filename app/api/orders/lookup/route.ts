@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       totalCents: true,
       createdAt: true,
       txId: true,
-      items: { select: { quantity: true, unitPriceCents: true, product: { select: { name: true, nameAr: true } } } },
+      items: { select: { quantity: true, unitPriceCents: true, product: { select: { name: true, nameAr: true, slug: true } } } },
     },
   });
 
