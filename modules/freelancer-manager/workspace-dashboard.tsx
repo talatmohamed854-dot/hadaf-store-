@@ -123,8 +123,7 @@ export default function WorkspaceDashboard() {
     setNotice("");
   }
 
-  async function saveClient(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveClient() {
     if (!workspaceId || !editingClientId) return;
     setSaving(true); setError(""); setNotice("");
     try {
@@ -161,14 +160,6 @@ export default function WorkspaceDashboard() {
       await loadRecords();
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث حالة المشروع"); }
   }
-
-  const projectStatusName = (status: string) => ({
-    ACTIVE: "نشط",
-    IN_PROGRESS: "قيد التنفيذ",
-    COMPLETED: "مكتمل",
-    ON_HOLD: "متوقف مؤقتاً",
-    CANCELLED: "ملغي"
-  } as Record<string, string>)[status] ?? status;
 
   if (loading) return <section className="workspace-dashboard"><p>جارٍ تحميل مساحة العمل…</p></section>;
 
@@ -212,7 +203,7 @@ export default function WorkspaceDashboard() {
         <td><input aria-label="الهاتف" dir="ltr" value={editClientPhone} onChange={e => setEditClientPhone(e.target.value)} /></td>
         <td><input aria-label="الشركة" value={editClientCompany} onChange={e => setEditClientCompany(e.target.value)} /></td>
         <td>{new Date(c.createdAt).toLocaleDateString("ar")}</td>
-        <td><div className="table-actions"><button type="button" onClick={() => void saveClient(new Event("submit") as unknown as React.FormEvent<HTMLFormElement>)} disabled={saving}>حفظ</button><button type="button" className="workspace-archive" onClick={() => setEditingClientId("")}>إلغاء</button></div></td>
+        <td><div className="table-actions"><button type="button" onClick={() => void saveClient()} disabled={saving}>حفظ</button><button type="button" className="workspace-archive" onClick={() => setEditingClientId("")}>إلغاء</button></div></td>
       </tr> : <tr key={c.id}>
         <td>{c.name}</td><td dir="ltr">{c.email || "—"}</td><td dir="ltr">{c.phone || "—"}</td><td>{c.company || "—"}</td><td>{new Date(c.createdAt).toLocaleDateString("ar")}</td>
         <td><div className="table-actions">{workspaces.find(w => w.id === workspaceId)?.role !== "MEMBER" && <button type="button" onClick={() => startEditClient(c)}>تعديل</button>}<button type="button" className="workspace-archive" onClick={() => void archiveClient(c.id)}>أرشفة</button></div></td>
