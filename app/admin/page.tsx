@@ -65,6 +65,15 @@ export default function AdminPage() {
     if (!r.ok) throw new Error(d.error || 'Upload failed');
     setForm(f => ({ ...f, imageUrl: d.url })); setMessage('Image uploaded. Save the product to apply it.');
   }); };
+  const importGoogleSheet = () => {
+    if (!window.confirm('Import the linked Google Sheets workbook and replace the file attached to the FREE HADAF product? The old file will be retained for rollback.')) return;
+    run(async () => {
+      const result = await api('/api/admin/import-google-sheet', { method: 'POST' });
+      if (result.product?.id) setForm(f => f.id === result.product.id ? { ...f, fileKey: result.product.fileKey ?? '' } : f);
+      await loadAll();
+      setMessage(`Imported ${result.fileName} (${result.sizeBytes} bytes) and attached it to the free product.`);
+    });
+  };
   const saveSettings = (e: React.FormEvent) => { e.preventDefault(); if (!settings) return; run(async () => { const d = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(settings) }); setSettings(d.settings); setMessage('Settings saved.'); }); };
   const [resetEmail, setResetEmail] = useState(''); const [resetUrl, setResetUrl] = useState('');
   const makeReset = (e: React.FormEvent) => { e.preventDefault(); run(async () => { const d = await api('/api/admin/users/reset-link', { method: 'POST', body: JSON.stringify({ email: resetEmail }) }); setResetUrl(d.url); setMessage('Reset link created (valid 1 hour). Send it to the customer.'); }); };
@@ -86,7 +95,7 @@ export default function AdminPage() {
       <p className="admin-note">Check in Binance → Wallet → Transaction History → Deposit that the full amount arrived on the right network before pressing “Confirm paid”. One TXID can confirm only one order.</p></section>}
 
     {tab === 'products' && <section className="admin-grid">
-      <article className="admin-panel"><h2>Products <span>{products.length}</span></h2><div className="admin-table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>File</th><th>Status</th><th /></tr></thead><tbody>{products.map(p => <tr key={p.id}><td>{p.name}<small>{p.slug}</small></td><td>{(p.priceCents / 100).toFixed(2)} {p.currency}</td><td>{p.fileKey ? '✓' : '—'}</td><td>{p.active ? 'Active' : 'Hidden'}</td><td><button className="admin-btn" onClick={() => editProduct(p)}>Edit</button></td></tr>)}</tbody></table></div></article>
+      <article className="admin-panel"><h2>Products <span>{products.length}</span></h2><div className="admin-actions" style={{ marginBottom: 12 }}><button type="button" className="admin-btn" disabled={busy} onClick={importGoogleSheet}>Import Google Sheets workbook into free product</button></div><div className="admin-table-wrap"><table><thead><tr><th>Product</th><th>Price</th><th>File</th><th>Status</th><th /></tr></thead><tbody>{products.map(p => <tr key={p.id}><td>{p.name}<small>{p.slug}</small></td><td>{(p.priceCents / 100).toFixed(2)} {p.currency}</td><td>{p.fileKey ? '✓' : '—'}</td><td>{p.active ? 'Active' : 'Hidden'}</td><td><button className="admin-btn" onClick={() => editProduct(p)}>Edit</button></td></tr>)}</tbody></table></div></article>
       <article className="admin-panel"><h2>{form.id ? 'Edit product' : 'New product'}</h2><form className="admin-form" onSubmit={saveProduct}>
         {!form.id && <label>Slug (a-z, 0-9, -)<input required pattern="[a-z0-9-]+" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} /></label>}
         <label>Name (EN)<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
