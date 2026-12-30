@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
 import { getDeliveryPolicy } from '@/lib/settings';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/business-manager-access';
 
 
 export type DeliveryLink = { productName: string; url: string };
@@ -31,7 +32,7 @@ type Options = {
 export async function fulfillOrder(o: Options): Promise<FulfillResult> {
   const order = await db.order.findUnique({
     where: { publicRef: o.orderRef },
-    include: { items: { include: { product: { select: { name: true } } } } },
+    include: { items: { include: { product: { select: { name: true, slug: true, fileKey: true } } } } },
   });
   if (!order) return { ok: false, status: 404, error: 'Order not found' };
   if (o.expected && (order.totalCents !== o.expected.amountCents || order.currency.toUpperCase() !== o.expected.currency.toUpperCase())) {
@@ -44,7 +45,8 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
   const policy = await getDeliveryPolicy();
   const TOKEN_TTL_MS = policy.days * 24 * 60 * 60 * 1000;
   const MAX_DOWNLOADS = policy.maxDownloads;
-  const tokens = order.items.map(item => ({ item, ...newToken() }));
+  const downloadableItems = order.items.filter(item => item.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && Boolean(item.product.fileKey));
+  const tokens = downloadableItems.map(item => ({ item, ...newToken() }));
   try {
     await db.$transaction(async tx => {
       await tx.paymentEvent.create({ data: { eventId: o.eventId, orderRef: order.publicRef, eventType: o.eventType } });
