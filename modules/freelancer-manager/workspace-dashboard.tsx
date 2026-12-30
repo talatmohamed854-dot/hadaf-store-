@@ -206,7 +206,7 @@ export default function WorkspaceDashboard() {
         <td><div className="table-actions"><button type="button" onClick={() => void saveClient()} disabled={saving}>حفظ</button><button type="button" className="workspace-archive" onClick={() => setEditingClientId("")}>إلغاء</button></div></td>
       </tr> : <tr key={c.id}>
         <td>{c.name}</td><td dir="ltr">{c.email || "—"}</td><td dir="ltr">{c.phone || "—"}</td><td>{c.company || "—"}</td><td>{new Date(c.createdAt).toLocaleDateString("ar")}</td>
-        <td><div className="table-actions">{workspaces.find(w => w.id === workspaceId)?.role !== "MEMBER" && <button type="button" onClick={() => startEditClient(c)}>تعديل</button>}<button type="button" className="workspace-archive" onClick={() => void archiveClient(c.id)}>أرشفة</button></div></td>
+        <td><div className="table-actions">{workspaces.find(w => w.id === workspaceId)?.role !== "MEMBER" && <button type="button" onClick={() => startEditClient(c)}>تعديل</button>}{workspaces.find(w => w.id === workspaceId)?.role !== "MEMBER" && <button type="button" className="workspace-archive" onClick={() => void archiveClient(c.id)}>أرشفة</button>}</div></td>
       </tr>)}
       {!clients.length && <tr><td colSpan={6}>لا يوجد عملاء بعد.</td></tr>}
     </tbody></table></div> : <div className="workspace-table-wrap"><table><thead><tr><th>المشروع</th><th>العميل</th><th>الميزانية</th><th>موعد التسليم</th><th>الحالة</th></tr></thead><tbody>
