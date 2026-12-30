@@ -178,7 +178,7 @@ export default function FinanceDashboard() {
       ["العملة", "الإيرادات", "المستحقات", "المصروفات", "صافي التدفق", "فواتير متأخرة"],
       ...reports.map(r => [r.currency, r.revenue, r.receivables, r.expenses, r.netCash, r.overdueCount])
     ];
-    const csv = "\\uFEFF" + rows.map(row => row.map(escape).join(",")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(escape).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
