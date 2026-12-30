@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
 import { getDeliveryPolicy } from '@/lib/settings';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/business-manager-access';
 
 
 export type DeliveryLink = { productName: string; url: string };
@@ -31,7 +32,7 @@ type Options = {
 export async function fulfillOrder(o: Options): Promise<FulfillResult> {
   const order = await db.order.findUnique({
     where: { publicRef: o.orderRef },
-    include: { items: { include: { product: { select: { name: true } } } } },
+    include: { items: { include: { product: { select: { name: true, slug: true, fileKey: true } } } } },
   });
   if (!order) return { ok: false, status: 404, error: 'Order not found' };
   if (o.expected && (order.totalCents !== o.expected.amountCents || order.currency.toUpperCase() !== o.expected.currency.toUpperCase())) {
@@ -44,7 +45,8 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
   const policy = await getDeliveryPolicy();
   const TOKEN_TTL_MS = policy.days * 24 * 60 * 60 * 1000;
   const MAX_DOWNLOADS = policy.maxDownloads;
-  const tokens = order.items.map(item => ({ item, ...newToken() }));
+  const downloadableItems = order.items.filter(item => item.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && Boolean(item.product.fileKey));
+  const tokens = downloadableItems.map(item => ({ item, ...newToken() }));
   try {
     await db.$transaction(async tx => {
       await tx.paymentEvent.create({ data: { eventId: o.eventId, orderRef: order.publicRef, eventType: o.eventType } });
@@ -53,9 +55,11 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
         data: { status: 'PAID', paidAt: now, paymentProvider: o.provider, paymentRef: o.paymentRef ?? null },
       });
       if (updated.count !== 1) throw new Error('ORDER_STATE_CHANGED');
-      await tx.downloadToken.createMany({
-        data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
-      });
+      if (tokens.length > 0) {
+        await tx.downloadToken.createMany({
+          data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
+        });
+      }
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'ORDER_STATE_CHANGED') return { ok: true, alreadyProcessed: true, links: [] };
@@ -75,7 +79,7 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
 export async function reissueLinks(orderRef: string): Promise<FulfillResult> {
   const order = await db.order.findUnique({
     where: { publicRef: orderRef },
-    include: { items: { include: { product: { select: { name: true } } } } },
+    include: { items: { include: { product: { select: { name: true, slug: true, fileKey: true } } } } },
   });
   if (!order) return { ok: false, status: 404, error: 'Order not found' };
   if (order.status !== 'PAID') return { ok: false, status: 409, error: 'Only paid orders can receive download links' };
@@ -83,7 +87,9 @@ export async function reissueLinks(orderRef: string): Promise<FulfillResult> {
   const policy = await getDeliveryPolicy();
   const TOKEN_TTL_MS = policy.days * 24 * 60 * 60 * 1000;
   const MAX_DOWNLOADS = policy.maxDownloads;
-  const tokens = order.items.map(item => ({ item, ...newToken() }));
+  const downloadableItems = order.items.filter(item => item.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && Boolean(item.product.fileKey));
+  const tokens = downloadableItems.map(item => ({ item, ...newToken() }));
+  if (tokens.length === 0) return { ok: true, alreadyProcessed: false, email: order.email, links: [] };
   await db.downloadToken.createMany({
     data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
   });

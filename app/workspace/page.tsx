@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { hasBusinessManagerAccess } from "@/lib/business-manager-access";
 import "./workspace.css";
 import WorkspaceDashboard from "@/modules/freelancer-manager/workspace-dashboard";
 import FinanceDashboard from "@/modules/freelancer-manager/finance-dashboard";
@@ -20,6 +21,22 @@ const modules = [
 export default async function WorkspacePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (!(await hasBusinessManagerAccess(user))) {
+    return (
+      <main className="workspace-home" dir="rtl">
+        <header className="workspace-head">
+          <Link href="/" className="workspace-brand"><span>H</span><b>HADAF</b><small>BUSINESS WORKSPACE</small></Link>
+          <div className="workspace-user"><span>{user.email}</span><Link href="/account">حساب المتجر</Link></div>
+        </header>
+        <section className="workspace-welcome">
+          <p className="workspace-kicker">LICENSE REQUIRED</p>
+          <h1>مساحة العمل متاحة لمشتري HADAF Business Manager.</h1>
+          <p>الملف المجاني تجربة مستقلة، ولا يمنح ترخيص استخدام منصة إدارة الأعمال. يلزم وجود طلب مدفوع ومؤكد للمنتج الأساسي.</p>
+          <div className="workspace-actions"><Link href="/">العودة إلى متجر HADAF</Link><Link href="/account">عرض حسابي</Link></div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="workspace-home" dir="rtl">

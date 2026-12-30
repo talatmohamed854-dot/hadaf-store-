@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isWorkspaceEntitled } from "@/lib/business-manager-access";
 
 const schema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) });
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -21,6 +22,9 @@ export async function POST(request: Request) {
   }
   if (user.email.toLowerCase() !== invitation.email.toLowerCase()) {
     return NextResponse.json({ error: "يجب تسجيل الدخول بالبريد الإلكتروني الذي استقبل الدعوة." }, { status: 403 });
+  }
+  if (!(await isWorkspaceEntitled(invitation.workspaceId))) {
+    return NextResponse.json({ error: "لم يعد ترخيص مساحة العمل نشطاً؛ تعذر قبول الدعوة." }, { status: 402 });
   }
   try {
     await db.$transaction(async tx => {

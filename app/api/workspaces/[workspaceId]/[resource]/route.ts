@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isWorkspaceEntitled } from "@/lib/business-manager-access";
 
 type Context = { params: Promise<{ workspaceId: string; resource: string }> };
 
@@ -13,6 +14,9 @@ async function authorizedWorkspace(workspaceId: string) {
     select: { workspaceId: true, role: true }
   });
   if (!membership) return { response: NextResponse.json({ error: "لا تملك صلاحية الوصول إلى مساحة العمل هذه." }, { status: 404 }) };
+  if (!(await isWorkspaceEntitled(workspaceId))) {
+    return { response: NextResponse.json({ error: "ترخيص مساحة العمل غير نشط؛ يلزم وجود طلب مدفوع للمنتج." }, { status: 402 }) };
+  }
   return { membership, user };
 }
 
