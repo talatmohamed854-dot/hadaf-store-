@@ -22,9 +22,11 @@ export async function POST(request: NextRequest) {
   for (const item of parsed.data.items) quantities.set(item.productId, Math.min(10, (quantities.get(item.productId) ?? 0) + item.quantity));
   const products = await db.product.findMany({ where: { id: { in: [...quantities.keys()] }, active: true } });
   if (products.length !== quantities.size) return NextResponse.json({ error: 'One or more products are unavailable' }, { status: 400 });
-  if (products.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
+  // The Business Manager is a web-platform licence, not a downloadable file.
+  const downloadableProducts = products.filter(p => p.slug !== BUSINESS_MANAGER_PRODUCT_SLUG);
+  if (downloadableProducts.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
   // Reject broken database-backed delivery references before creating an order.
-  const databaseFileIds = databaseDeliveryFileIds(products.map(p => p.fileKey));
+  const databaseFileIds = databaseDeliveryFileIds(downloadableProducts.map(p => p.fileKey));
   if (databaseFileIds === null) {
     return NextResponse.json({ error: 'Digital delivery file is not configured correctly.' }, { status: 409 });
   }
@@ -41,6 +43,9 @@ export async function POST(request: NextRequest) {
   const currency = products[0]?.currency ?? 'USD';
   if (products.some(p => p.currency !== currency)) return NextResponse.json({ error: 'Mixed currencies are not supported in one order' }, { status: 400 });
   if (products.some(p => !Number.isSafeInteger(p.priceCents) || p.priceCents < 0)) return NextResponse.json({ error: 'Invalid product price' }, { status: 400 });
+  if (products.some(p => p.slug === BUSINESS_MANAGER_PRODUCT_SLUG && p.priceCents === 0)) {
+    return NextResponse.json({ error: 'HADAF Business Manager must be configured as a paid product.' }, { status: 409 });
+  }
   const totalCents = products.reduce((sum, p) => sum + p.priceCents * (quantities.get(p.id) ?? 0), 0);
   if (!Number.isSafeInteger(totalCents) || totalCents < 0) return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
 
