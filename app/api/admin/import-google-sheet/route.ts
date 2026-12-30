@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 
@@ -9,7 +8,6 @@ const MAX_FILE = 8 * 1024 * 1024;
 const SHEET_ID = '17aICyzs2dT3zaI1r8zpDprf2K3jx4IQgRxY65sPTAYo';
 const FILE_NAME = 'HADAF_Google_Sheets_Free_Manager.xlsx';
 const FILE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const IMPORT_TOKEN_ENV = 'HADAF_ONE_TIME_SHEET_IMPORT_TOKEN';
 
 async function readLimited(response: Response): Promise<Buffer> {
   const reader = response.body?.getReader();
@@ -33,8 +31,7 @@ async function readLimited(response: Response): Promise<Buffer> {
   return Buffer.concat(chunks, total);
 }
 
-/** Import the configured Google Sheet. Optional capabilityToken makes a server-issued one-time request. */
-async function importGoogleSheet(capabilityToken?: string) {
+async function importGoogleSheet() {
   const target = await db.product.findUnique({
     where: { slug: 'freelancer-business-manager-free' },
     select: { id: true, slug: true, priceCents: true }
@@ -95,13 +92,6 @@ async function importGoogleSheet(capabilityToken?: string) {
       });
       if (!currentTarget || currentTarget.priceCents !== 0) throw new Error('The free product changed during import; no changes were made.');
 
-      if (capabilityToken) {
-        const tokenHash = createHash('sha256').update(capabilityToken).digest('hex');
-        await tx.setting.create({
-          data: { key: `one-time-google-sheet-import:${tokenHash}`, value: 'used' }
-        });
-      }
-
       const existing = await tx.storedFile.findFirst({
         where: { kind: 'file', name: FILE_NAME, size: bytes.length },
         select: { id: true, data: true }
@@ -129,28 +119,12 @@ async function importGoogleSheet(capabilityToken?: string) {
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'The workbook could not be attached.';
-    if (message.includes('one-time-google-sheet-import')) {
-      return NextResponse.json({ error: 'This one-time import link has already been used.' }, { status: 409 });
-    }
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-/** Admin UI path. */
 export async function POST(request: NextRequest) {
   const denied = await requireAdmin(request);
   if (denied) return denied;
   return importGoogleSheet();
-}
-
-/** One-time invocation path for the owner-approved staging import. The token is never returned. */
-export async function GET(request: NextRequest) {
-  const supplied = new URL(request.url).searchParams.get('token') ?? '';
-  const expected = process.env[IMPORT_TOKEN_ENV] ?? '';
-  const actualBytes = Buffer.from(supplied);
-  const expectedBytes = Buffer.from(expected);
-  if (expectedBytes.length < 32 || actualBytes.length !== expectedBytes.length || !timingSafeEqual(actualBytes, expectedBytes)) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
-  }
-  return importGoogleSheet(supplied);
 }
