@@ -184,27 +184,36 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "بيانات إلغاء الفاتورة غير صالحة." }, { status: 400 });
 
-  const result = await db.$transaction(async tx => {
-    const invoice = await tx.workspaceInvoice.findFirst({
-      where: { id: parsed.data.id, workspaceId },
-      include: { payments: { select: { amount: true } } }
-    });
-    if (!invoice) return { error: "الفاتورة غير موجودة في مساحة العمل." as const, status: 404 };
-    if (invoice.status === "CANCELLED") return { invoice, alreadyCancelled: true };
-    const paid = invoice.payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
-    if (paid > 0 || invoice.status === "PAID") {
-      return { error: "لا يمكن إلغاء فاتورة لها دفعات مسجلة." as const, status: 409 };
-    }
-    const updated = await tx.workspaceInvoice.update({ where: { id: invoice.id }, data: { status: "CANCELLED" } });
-    await tx.workspaceAuditLog.create({
-      data: {
-        workspaceId, actorUserId: access.user.id, actorEmail: access.user.email,
-        action: "INVOICE_CANCELLED", targetType: "INVOICE", targetId: invoice.id,
-        details: { number: invoice.number, previousStatus: invoice.status }
+  let result: { error: string; status: number } | { invoice: { id: string; number: string; status: string }; alreadyCancelled: boolean };
+  try {
+    result = await db.$transaction(async tx => {
+      const invoice = await tx.workspaceInvoice.findFirst({
+        where: { id: parsed.data.id, workspaceId },
+        include: { payments: { select: { amount: true } } }
+      });
+      if (!invoice) return { error: "الفاتورة غير موجودة في مساحة العمل.", status: 404 };
+      if (invoice.status === "CANCELLED") return { invoice, alreadyCancelled: true };
+      const paid = invoice.payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+      if (paid > 0 || invoice.status === "PAID") {
+        return { error: "لا يمكن إلغاء فاتورة لها دفعات مسجلة.", status: 409 };
       }
-    });
-    return { invoice: updated, alreadyCancelled: false };
-  });
+      const updated = await tx.workspaceInvoice.update({ where: { id: invoice.id }, data: { status: "CANCELLED" } });
+      await tx.workspaceAuditLog.create({
+        data: {
+          workspaceId, actorUserId: access.user.id, actorEmail: access.user.email,
+          action: "INVOICE_CANCELLED", targetType: "INVOICE", targetId: invoice.id,
+          details: { number: invoice.number, previousStatus: invoice.status }
+        }
+      });
+      return { invoice: updated, alreadyCancelled: false };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+    if (code === "P2034") {
+      return NextResponse.json({ error: "تزامنت عملية دفع مع إلغاء الفاتورة. حدّث البيانات وحاول مجدداً." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "تعذر إلغاء الفاتورة بأمان. حاول مجدداً." }, { status: 500 });
+  }
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({
     success: true, alreadyCancelled: result.alreadyCancelled,
