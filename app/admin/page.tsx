@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import AuthForm from '@/components/AuthForm';
 
-type Order = { publicRef: string; email: string; status: string; currency: string; totalCents: number; createdAt: string; txId: string | null };
+type Order = { publicRef: string; email: string; status: string; currency: string; totalCents: number; createdAt: string; txId: string | null; items: { product: { slug: string; fileKey: string | null } }[] };
 type Product = { id: string; slug: string; name: string; nameAr: string; description: string; descriptionAr: string; priceCents: number; currency: string; category: string; imageUrl: string | null; fileKey: string | null; active: boolean; featured: boolean };
 type Links = { ref: string; email?: string; emailed?: boolean; links: { productName: string; url: string }[] };
 type Settings = { storeName: string; telegram: string; whatsapp: string; supportEmail: string; announcementAr: string; announcementEn: string; deliveryDays: string; deliveryMaxDownloads: string };
@@ -91,7 +91,7 @@ export default function AdminPage() {
 
     {tab === 'orders' && <section className="admin-panel"><h2>Orders <span>{orders.length}</span></h2>
       <div className="admin-filters">{['', 'PENDING', 'PAID', 'FAILED'].map(f => <button key={f || 'all'} className={filter === f ? 'on' : ''} onClick={() => { setFilter(f); run(() => loadAll(f)); }}>{f || 'ALL'}</button>)}</div>
-      <div className="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Total</th><th>Status</th><th>TXID</th><th>Actions</th></tr></thead><tbody>{orders.map(o => <tr key={o.publicRef}><td>{o.publicRef}<small>{o.email}</small></td><td>{(o.totalCents / 100).toFixed(2)} {o.currency}</td><td>{o.status}</td><td>{o.txId ? <code title={o.txId}>{o.txId.slice(0, 10)}…{o.txId.slice(-6)}</code> : '—'}</td><td className="admin-actions">{o.status === 'PENDING' && <><button onClick={() => act(o.publicRef, 'confirm')} disabled={busy}>Confirm paid</button><button className="danger" onClick={() => act(o.publicRef, 'reject')} disabled={busy}>Reject</button></>}{o.status === 'PAID' && <button onClick={() => act(o.publicRef, 'reissue')} disabled={busy}>New links</button>}</td></tr>)}</tbody></table></div>
+      <div className="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Total</th><th>Status</th><th>TXID</th><th>Actions</th></tr></thead><tbody>{orders.map(o => <tr key={o.publicRef}><td>{o.publicRef}<small>{o.email}</small></td><td>{(o.totalCents / 100).toFixed(2)} {o.currency}</td><td>{o.status}</td><td>{o.txId ? <code title={o.txId}>{o.txId.slice(0, 10)}…{o.txId.slice(-6)}</code> : '—'}</td><td className="admin-actions">{o.status === 'PENDING' && <><button onClick={() => act(o.publicRef, 'confirm')} disabled={busy}>Confirm paid</button><button className="danger" onClick={() => act(o.publicRef, 'reject')} disabled={busy}>Reject</button></>}{o.status === 'PAID' && o.items.some(i => i.product.slug !== 'freelancer-business-manager' && Boolean(i.product.fileKey)) && <button onClick={() => act(o.publicRef, 'reissue')} disabled={busy}>New links</button>}</td></tr>)}</tbody></table></div>
       <p className="admin-note">Check in Binance → Wallet → Transaction History → Deposit that the full amount arrived on the right network before pressing “Confirm paid”. One TXID can confirm only one order.</p></section>}
 
     {tab === 'products' && <section className="admin-grid">
