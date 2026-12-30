@@ -3,8 +3,10 @@ import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 /**
- * A single paid HADAF Business Manager order grants a permanent product
- * entitlement. Free workbook orders and pending/refunded orders do not.
+ * A paid HADAF Business Manager order grants a permanent product
+ * entitlement. The order must be bound to the signed-in user ID; email-only
+ * matching is unsafe while account email verification is not implemented.
+ * Free workbook orders and pending/refunded orders do not grant access.
  *
  * Team members receive access through an entitled workspace owner; they do
  * not need to purchase a second copy merely to accept a workspace invitation.
@@ -28,10 +30,7 @@ export async function hasBusinessManagerPurchase(user: UserIdentity): Promise<bo
   const order = await db.order.findFirst({
     where: {
       ...paidBusinessManagerOrder,
-      OR: [
-        { userId: user.id },
-        { email: { equals: user.email, mode: "insensitive" } },
-      ],
+      userId: user.id,
     },
     select: { id: true },
   });
