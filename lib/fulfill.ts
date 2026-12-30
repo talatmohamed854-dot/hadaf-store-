@@ -77,7 +77,7 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
 export async function reissueLinks(orderRef: string): Promise<FulfillResult> {
   const order = await db.order.findUnique({
     where: { publicRef: orderRef },
-    include: { items: { include: { product: { select: { name: true } } } } },
+    include: { items: { include: { product: { select: { name: true, slug: true, fileKey: true } } } } },
   });
   if (!order) return { ok: false, status: 404, error: 'Order not found' };
   if (order.status !== 'PAID') return { ok: false, status: 409, error: 'Only paid orders can receive download links' };
@@ -85,7 +85,9 @@ export async function reissueLinks(orderRef: string): Promise<FulfillResult> {
   const policy = await getDeliveryPolicy();
   const TOKEN_TTL_MS = policy.days * 24 * 60 * 60 * 1000;
   const MAX_DOWNLOADS = policy.maxDownloads;
-  const tokens = order.items.map(item => ({ item, ...newToken() }));
+  const downloadableItems = order.items.filter(item => item.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && Boolean(item.product.fileKey));
+  const tokens = downloadableItems.map(item => ({ item, ...newToken() }));
+  if (tokens.length === 0) return { ok: true, alreadyProcessed: false, email: order.email, links: [] };
   await db.downloadToken.createMany({
     data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
   });
