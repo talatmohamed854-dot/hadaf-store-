@@ -55,9 +55,11 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
         data: { status: 'PAID', paidAt: now, paymentProvider: o.provider, paymentRef: o.paymentRef ?? null },
       });
       if (updated.count !== 1) throw new Error('ORDER_STATE_CHANGED');
-      await tx.downloadToken.createMany({
-        data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
-      });
+      if (tokens.length > 0) {
+        await tx.downloadToken.createMany({
+          data: tokens.map(t => ({ orderId: order.id, productId: t.item.productId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS), maxDownloads: MAX_DOWNLOADS })),
+        });
+      }
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'ORDER_STATE_CHANGED') return { ok: true, alreadyProcessed: true, links: [] };
