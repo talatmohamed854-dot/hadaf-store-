@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => {
     getSessionUser: vi.fn(),
     db: {
       workspaceMember: { findUnique: vi.fn(), findFirst: vi.fn() },
+      workspace: { findFirst: vi.fn(), create: vi.fn() },
+      order: { findFirst: vi.fn() },
       workspaceClient: { findMany: vi.fn() },
       workspaceInvitation: { findUnique: vi.fn() },
       user: { findUnique: vi.fn() },
@@ -25,6 +27,7 @@ vi.mock("@/lib/auth", () => ({ getSessionUser: mocks.getSessionUser }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 
 import { GET as getWorkspaceResource, POST as createWorkspaceResource } from "@/app/api/workspaces/[workspaceId]/[resource]/route";
+import { POST as createWorkspace } from "@/app/api/workspaces/route";
 import { POST as createTeamInvitation } from "@/app/api/workspaces/[workspaceId]/team/route";
 import { POST as acceptWorkspaceInvitation } from "@/app/api/workspace-invitations/accept/route";
 
@@ -43,6 +46,8 @@ describe("workspace API authorization and audit invariants", () => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: "owner@example.test" });
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ workspaceId: "workspace-1", role: "OWNER" });
+    mocks.db.workspace.findFirst.mockResolvedValue({ id: "workspace-1" });
+    mocks.db.order.findFirst.mockResolvedValue({ id: "paid-order-1" });
     mocks.db.$transaction.mockImplementation(async callback => callback(mocks.db.tx));
     mocks.db.tx.workspaceClient.create.mockResolvedValue({ id: "client-1", name: "Client A", workspaceId: "workspace-1" });
     mocks.db.tx.workspaceAuditLog.create.mockResolvedValue({ id: "audit-1" });
@@ -60,6 +65,29 @@ describe("workspace API authorization and audit invariants", () => {
     const response = await getWorkspaceResource(new Request("http://localhost"), context());
     expect(response?.status).toBe(404);
     expect(mocks.db.workspaceClient.findMany).not.toHaveBeenCalled();
+  });
+
+  it("denies data access when the workspace owner has no active paid entitlement", async () => {
+    mocks.db.workspace.findFirst.mockResolvedValue(null);
+    const response = await getWorkspaceResource(new Request("http://localhost"), context());
+    expect(response?.status).toBe(402);
+    expect(mocks.db.workspaceClient.findMany).not.toHaveBeenCalled();
+    expect(mocks.db.workspace.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: "workspace-1",
+        owner: expect.any(Object)
+      })
+    }));
+  });
+
+  it("does not allow an unlicensed account to create a workspace", async () => {
+    mocks.db.order.findFirst.mockResolvedValue(null);
+    const response = await createWorkspace(jsonRequest({ name: "New workspace", currency: "USD" }));
+    expect(response?.status).toBe(402);
+    expect(mocks.db.workspace.create).not.toHaveBeenCalled();
+    expect(mocks.db.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: "PAID" })
+    }));
   });
 
   it("creates a client and its audit event in the same transaction", async () => {
