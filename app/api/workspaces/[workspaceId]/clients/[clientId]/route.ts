@@ -12,11 +12,14 @@ export async function DELETE(_request: Request, context: Context) {
   if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
   const membership = await db.workspaceMember.findUnique({
     where: { workspaceId_userId: { workspaceId, userId: user.id } },
-    select: { workspaceId: true }
+    select: { role: true }
   });
   if (!membership) return NextResponse.json({ error: "لا تملك صلاحية الوصول إلى مساحة العمل هذه." }, { status: 404 });
   if (!(await isWorkspaceEntitled(workspaceId))) {
     return NextResponse.json({ error: "ترخيص مساحة العمل غير نشط." }, { status: 402 });
+  }
+  if (membership.role === "MEMBER") {
+    return NextResponse.json({ error: "أرشفة العملاء متاحة للمالك والمدير فقط." }, { status: 403 });
   }
   const result = await db.workspaceClient.updateMany({
     where: { id: clientId, workspaceId, archivedAt: null },
