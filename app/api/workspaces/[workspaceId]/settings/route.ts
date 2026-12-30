@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isWorkspaceEntitled } from "@/lib/business-manager-access";
 
 type Context = { params: Promise<{ workspaceId: string }> };
 const schema = z.object({
@@ -17,6 +18,9 @@ async function getAccess(workspaceId: string) {
     select: { id: true, role: true }
   });
   if (!membership) return { response: NextResponse.json({ error: "لا تملك صلاحية الوصول." }, { status: 404 }) };
+  if (!(await isWorkspaceEntitled(workspaceId))) {
+    return { response: NextResponse.json({ error: "ترخيص مساحة العمل غير نشط." }, { status: 402 }) };
+  }
   return { user, membership };
 }
 
