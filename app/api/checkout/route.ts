@@ -8,6 +8,7 @@ import { getPaymentInstructions } from '@/lib/payment-config';
 import { getSessionUser } from '@/lib/auth';
 import { getDeliveryPolicy } from '@/lib/settings';
 import { sendDeliveryEmail, sendOrderCreatedEmail } from '@/lib/email';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/business-manager-access';
 
 const checkoutSchema = z.object({ email: z.string().trim().email().max(254), items: z.array(z.object({ productId: z.string().min(1).max(100), quantity: z.number().int().min(1).max(10) })).min(1).max(30) });
 
@@ -43,8 +44,12 @@ export async function POST(request: NextRequest) {
   const totalCents = products.reduce((sum, p) => sum + p.priceCents * (quantities.get(p.id) ?? 0), 0);
   if (!Number.isSafeInteger(totalCents) || totalCents < 0) return NextResponse.json({ error: 'Invalid order total' }, { status: 400 });
 
-  const email = parsed.data.email.toLowerCase();
   const sessionUser = await getSessionUser();
+  const containsBusinessManager = products.some(product => product.slug === BUSINESS_MANAGER_PRODUCT_SLUG);
+  if (containsBusinessManager && !sessionUser) {
+    return NextResponse.json({ error: 'Sign in before purchasing HADAF Business Manager so the license can be securely linked to your account.' }, { status: 401 });
+  }
+  const email = (containsBusinessManager && sessionUser ? sessionUser.email : parsed.data.email).toLowerCase();
 
   // Free-only carts are fulfilled immediately without payment configuration.
   if (totalCents === 0) {
