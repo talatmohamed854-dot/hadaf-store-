@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { hasBusinessManagerAccess, hasBusinessManagerPurchase, isWorkspaceEntitled } from "@/lib/business-manager-access";
 
 const createSchema = z.object({
   name: z.string().trim().min(2).max(120).default("مساحة عملي"),
@@ -11,17 +12,27 @@ const createSchema = z.object({
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
+  if (!(await hasBusinessManagerAccess(user))) {
+    return NextResponse.json({ error: "يتطلب استخدام HADAF Business Manager شراء النسخة المدفوعة." }, { status: 402 });
+  }
   const memberships = await db.workspaceMember.findMany({
     where: { userId: user.id },
     include: { workspace: { select: { id: true, name: true, currency: true, createdAt: true } } },
     orderBy: { createdAt: "asc" }
   });
-  return NextResponse.json({ workspaces: memberships.map(({ role, workspace }) => ({ ...workspace, role })) });
+  const entitled = await Promise.all(memberships.map(({ workspace }) => isWorkspaceEntitled(workspace.id)));
+  const workspaces = memberships
+    .filter((_, index) => entitled[index])
+    .map(({ role, workspace }) => ({ ...workspace, role }));
+  return NextResponse.json({ workspaces });
 }
 
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
+  if (!(await hasBusinessManagerPurchase(user))) {
+    return NextResponse.json({ error: "يلزم شراء HADAF Business Manager لإنشاء مساحة عمل." }, { status: 402 });
+  }
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "بيانات مساحة العمل غير صالحة." }, { status: 400 });
   const workspace = await db.workspace.create({
