@@ -109,6 +109,42 @@ describe('free product checkout', () => {
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
   });
 
+  it('creates a paid platform order without requiring a downloadable file', async () => {
+    mocks.getSessionUser.mockResolvedValue({ id: 'user-manager', email: 'manager@example.com', role: 'CUSTOMER' });
+    mocks.getPaymentInstructions.mockReturnValue({ asset: 'USDT', network: 'TRC20', address: 'T-test-address' });
+    mocks.db.product.findMany.mockResolvedValue([{
+      id: 'prod-manager',
+      slug: 'freelancer-business-manager',
+      name: 'HADAF Business Manager',
+      priceCents: 1499,
+      currency: 'USD',
+      fileKey: null,
+    }]);
+    mocks.db.order.create.mockResolvedValue({
+      id: 'order-manager',
+      publicRef: 'HDF-MANAGER-TEST',
+      status: 'PENDING',
+      currency: 'USD',
+      totalCents: 1499,
+      createdAt: new Date('2026-12-30T07:00:00Z'),
+    });
+
+    const response = await POST(request({
+      email: 'ignored@example.com',
+      items: [{ productId: 'prod-manager', quantity: 1 }],
+    }));
+
+    expect(response.status).toBe(201);
+    expect(mocks.db.storedFile.findMany).not.toHaveBeenCalled();
+    expect(mocks.db.order.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        userId: 'user-manager',
+        email: 'manager@example.com',
+        totalCents: 1499,
+      }),
+    }));
+  });
+
   it('requires a signed-in account before purchasing HADAF Business Manager', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
       id: 'prod-manager',
