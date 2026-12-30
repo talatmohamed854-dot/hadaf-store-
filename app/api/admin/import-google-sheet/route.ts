@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
       const fileId = existing && Buffer.from(existing.data).equals(bytes)
         ? existing.id
         : (await tx.storedFile.create({
-            data: { kind: 'file', name: FILE_NAME, mime: FILE_MIME, size: bytes.length, data: bytes },
+            data: { kind: 'file', name: FILE_NAME, mime: FILE_MIME, size: bytes.length, data: Uint8Array.from(bytes) },
             select: { id: true }
           })).id;
 
