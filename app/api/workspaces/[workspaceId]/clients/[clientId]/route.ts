@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isWorkspaceEntitled } from "@/lib/business-manager-access";
 
 type Context = { params: Promise<{ workspaceId: string; clientId: string }> };
 
@@ -13,6 +14,9 @@ export async function DELETE(_request: Request, context: Context) {
     select: { workspaceId: true }
   });
   if (!membership) return NextResponse.json({ error: "لا تملك صلاحية الوصول إلى مساحة العمل هذه." }, { status: 404 });
+  if (!(await isWorkspaceEntitled(workspaceId))) {
+    return NextResponse.json({ error: "ترخيص مساحة العمل غير نشط." }, { status: 402 });
+  }
   const result = await db.workspaceClient.updateMany({
     where: { id: clientId, workspaceId, archivedAt: null },
     data: { archivedAt: new Date() }
