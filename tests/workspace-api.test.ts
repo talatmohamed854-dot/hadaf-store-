@@ -86,7 +86,10 @@ describe("workspace API authorization and audit invariants", () => {
     expect(response?.status).toBe(402);
     expect(mocks.db.workspace.create).not.toHaveBeenCalled();
     expect(mocks.db.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ status: "PAID" })
+      where: expect.objectContaining({
+        status: "PAID",
+        userId: "user-1"
+      })
     }));
   });
 
