@@ -37,25 +37,48 @@ async function importFreeGoogleSheetOnce() {
   }
 
   try {
-    const response = await fetch(
+    const downloadUrls = [
       `https://docs.google.com/spreadsheets/d/${FREE_SHEET_ID}/export?format=xlsx`,
-      {
-        method: 'GET',
-        redirect: 'follow',
-        cache: 'no-store',
-        headers: { Accept: FREE_SHEET_MIME },
-        signal: AbortSignal.timeout(30000),
-      },
-    );
+      `https://drive.google.com/uc?export=download&id=${FREE_SHEET_ID}`,
+    ];
+    let response: Response | null = null;
+    const attempts: string[] = [];
+    const approvedHost = (hostname: string) =>
+      hostname === 'docs.google.com'
+      || hostname === 'drive.google.com'
+      || hostname === 'drive.usercontent.google.com'
+      || hostname.endsWith('.googleusercontent.com');
 
-    let finalHost = '';
-    try { finalHost = new URL(response.url).hostname; } catch { /* checked below */ }
-    if (!(finalHost === 'docs.google.com' || finalHost.endsWith('.googleusercontent.com'))) {
-      console.error('HADAF: Google Sheets import blocked; Google did not return an approved download host.');
-      return;
+    for (const downloadUrl of downloadUrls) {
+      try {
+        const candidate = await fetch(downloadUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store',
+          headers: { Accept: FREE_SHEET_MIME },
+          signal: AbortSignal.timeout(30000),
+        });
+        let finalHost = '';
+        try { finalHost = new URL(candidate.url).hostname; } catch { /* checked below */ }
+        if (!approvedHost(finalHost)) {
+          attempts.push(`unapproved-host:${finalHost || 'unknown'}`);
+          await candidate.body?.cancel().catch(() => undefined);
+          continue;
+        }
+        if (!candidate.ok) {
+          attempts.push(`HTTP-${candidate.status}`);
+          await candidate.body?.cancel().catch(() => undefined);
+          continue;
+        }
+        response = candidate;
+        break;
+      } catch (error) {
+        attempts.push(error instanceof Error ? error.name : 'network-error');
+      }
     }
-    if (!response.ok) {
-      console.error(`HADAF: Google Sheets export failed with HTTP ${response.status}; free product unchanged.`);
+
+    if (!response) {
+      console.error(`HADAF: Google Sheets and Drive export endpoints both failed (${attempts.join(', ')}); free product unchanged.`);
       return;
     }
 
