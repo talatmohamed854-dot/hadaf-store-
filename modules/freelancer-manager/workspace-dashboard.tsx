@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Workspace = { id: string; name: string; currency: string; role: string };
-type Client = { id: string; name: string; email: string | null; company: string | null; createdAt: string };
+type Client = { id: string; name: string; email: string | null; phone: string | null; company: string | null; createdAt: string };
 type Project = { id: string; name: string; status: string; budget: number; dueDate: string | null; client: { id: string; name: string } | null };
 
 export default function WorkspaceDashboard() {
@@ -22,6 +22,11 @@ export default function WorkspaceDashboard() {
   const [company, setCompany] = useState("");
   const [budget, setBudget] = useState("0");
   const [clientId, setClientId] = useState("");
+  const [editingClientId, setEditingClientId] = useState("");
+  const [editClientName, setEditClientName] = useState("");
+  const [editClientEmail, setEditClientEmail] = useState("");
+  const [editClientPhone, setEditClientPhone] = useState("");
+  const [editClientCompany, setEditClientCompany] = useState("");
 
   const loadWorkspaces = useCallback(async () => {
     setLoading(true);
@@ -108,6 +113,63 @@ export default function WorkspaceDashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذرت أرشفة العميل"); }
   }
 
+  function startEditClient(client: Client) {
+    setEditingClientId(client.id);
+    setEditClientName(client.name);
+    setEditClientEmail(client.email ?? "");
+    setEditClientPhone(client.phone ?? "");
+    setEditClientCompany(client.company ?? "");
+    setError("");
+    setNotice("");
+  }
+
+  async function saveClient(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!workspaceId || !editingClientId) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/workspaces/" + encodeURIComponent(workspaceId) + "/clients/" + encodeURIComponent(editingClientId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editClientName,
+          email: editClientEmail || null,
+          phone: editClientPhone || null,
+          company: editClientCompany || null
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر تحديث بيانات العميل");
+      setEditingClientId("");
+      setNotice("تم تحديث بيانات العميل.");
+      await loadRecords();
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث بيانات العميل"); }
+    finally { setSaving(false); }
+  }
+
+  async function updateProjectStatus(projectId: string, status: string) {
+    setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/workspaces/" + encodeURIComponent(workspaceId) + "/projects/" + encodeURIComponent(projectId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "تعذر تحديث حالة المشروع");
+      setNotice("تم تحديث حالة المشروع.");
+      await loadRecords();
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث حالة المشروع"); }
+  }
+
+  const projectStatusName = (status: string) => ({
+    ACTIVE: "نشط",
+    IN_PROGRESS: "قيد التنفيذ",
+    COMPLETED: "مكتمل",
+    ON_HOLD: "متوقف مؤقتاً",
+    CANCELLED: "ملغي"
+  } as Record<string, string>)[status] ?? status;
+
   if (loading) return <section className="workspace-dashboard"><p>جارٍ تحميل مساحة العمل…</p></section>;
 
   if (!workspaces.length) return <section className="workspace-dashboard">
@@ -143,11 +205,21 @@ export default function WorkspaceDashboard() {
     </form>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {notice && <p className="workspace-notice" role="status">{notice}</p>}
-    {tab === "clients" ? <div className="workspace-table-wrap"><table><thead><tr><th>العميل</th><th>البريد</th><th>الشركة</th><th>تاريخ الإضافة</th><th>إجراء</th></tr></thead><tbody>
-      {clients.map(c => <tr key={c.id}><td>{c.name}</td><td dir="ltr">{c.email || "—"}</td><td>{c.company || "—"}</td><td>{new Date(c.createdAt).toLocaleDateString("ar")}</td><td><button className="workspace-archive" onClick={() => void archiveClient(c.id)}>أرشفة</button></td></tr>)}
-      {!clients.length && <tr><td colSpan={5}>لا يوجد عملاء بعد.</td></tr>}
+    {tab === "clients" ? <div className="workspace-table-wrap"><table><thead><tr><th>العميل</th><th>البريد</th><th>الهاتف</th><th>الشركة</th><th>تاريخ الإضافة</th><th>إجراء</th></tr></thead><tbody>
+      {clients.map(c => editingClientId === c.id ? <tr key={c.id}>
+        <td><input aria-label="اسم العميل" value={editClientName} onChange={e => setEditClientName(e.target.value)} /></td>
+        <td><input aria-label="البريد الإلكتروني" dir="ltr" type="email" value={editClientEmail} onChange={e => setEditClientEmail(e.target.value)} /></td>
+        <td><input aria-label="الهاتف" dir="ltr" value={editClientPhone} onChange={e => setEditClientPhone(e.target.value)} /></td>
+        <td><input aria-label="الشركة" value={editClientCompany} onChange={e => setEditClientCompany(e.target.value)} /></td>
+        <td>{new Date(c.createdAt).toLocaleDateString("ar")}</td>
+        <td><div className="table-actions"><button type="button" onClick={() => void saveClient(new Event("submit") as unknown as React.FormEvent<HTMLFormElement>)} disabled={saving}>حفظ</button><button type="button" className="workspace-archive" onClick={() => setEditingClientId("")}>إلغاء</button></div></td>
+      </tr> : <tr key={c.id}>
+        <td>{c.name}</td><td dir="ltr">{c.email || "—"}</td><td dir="ltr">{c.phone || "—"}</td><td>{c.company || "—"}</td><td>{new Date(c.createdAt).toLocaleDateString("ar")}</td>
+        <td><div className="table-actions">{workspaces.find(w => w.id === workspaceId)?.role !== "MEMBER" && <button type="button" onClick={() => startEditClient(c)}>تعديل</button>}<button type="button" className="workspace-archive" onClick={() => void archiveClient(c.id)}>أرشفة</button></div></td>
+      </tr>)}
+      {!clients.length && <tr><td colSpan={6}>لا يوجد عملاء بعد.</td></tr>}
     </tbody></table></div> : <div className="workspace-table-wrap"><table><thead><tr><th>المشروع</th><th>العميل</th><th>الميزانية</th><th>موعد التسليم</th><th>الحالة</th></tr></thead><tbody>
-      {projects.map(p => <tr key={p.id}><td>{p.name}</td><td>{p.client?.name || "—"}</td><td>{p.budget.toLocaleString("ar", { maximumFractionDigits: 2 })}</td><td>{p.dueDate ? new Date(p.dueDate).toLocaleDateString("ar") : "—"}</td><td>{p.status}</td></tr>)}
+      {projects.map(p => <tr key={p.id}><td>{p.name}</td><td>{p.client?.name || "—"}</td><td>{p.budget.toLocaleString("ar", { maximumFractionDigits: 2 })}</td><td>{p.dueDate ? new Date(p.dueDate).toLocaleDateString("ar") : "—"}</td><td><select className="project-status-select" value={p.status} disabled={workspaces.find(w => w.id === workspaceId)?.role === "MEMBER"} onChange={e => void updateProjectStatus(p.id, e.target.value)}><option value="ACTIVE">نشط</option><option value="IN_PROGRESS">قيد التنفيذ</option><option value="COMPLETED">مكتمل</option><option value="ON_HOLD">متوقف مؤقتاً</option><option value="CANCELLED">ملغي</option></select></td></tr>)}
       {!projects.length && <tr><td colSpan={5}>لا توجد مشروعات بعد.</td></tr>}
     </tbody></table></div>}
   </section>;
