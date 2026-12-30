@@ -109,6 +109,28 @@ describe('free product checkout', () => {
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
   });
 
+  it('requires a signed-in account before purchasing HADAF Business Manager', async () => {
+    mocks.db.product.findMany.mockResolvedValue([{
+      id: 'prod-manager',
+      slug: 'freelancer-business-manager',
+      name: 'HADAF Business Manager',
+      priceCents: 1499,
+      currency: 'USD',
+      fileKey: 'db:file-free',
+    }]);
+
+    const response = await POST(request({
+      email: 'customer@example.com',
+      items: [{ productId: 'prod-manager', quantity: 1 }],
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(body.error).toMatch(/sign in/i);
+    expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
+    expect(mocks.db.order.create).not.toHaveBeenCalled();
+  });
+
   it('requires payment configuration for a paid order', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
       id: 'prod-paid', name: 'HADAF Paid Edition', priceCents: 500, currency: 'USD', fileKey: 'db:file-free',
