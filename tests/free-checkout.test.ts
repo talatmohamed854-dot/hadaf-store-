@@ -114,7 +114,7 @@ describe('free product checkout', () => {
     mocks.getPaymentInstructions.mockReturnValue({ asset: 'USDT', network: 'TRC20', address: 'T-test-address' });
     mocks.db.product.findMany.mockResolvedValue([{
       id: 'prod-manager',
-      slug: 'freelancer-business-manager',
+      slug: 'hadaf-business-manager',
       name: 'HADAF Business Manager',
       priceCents: 1499,
       currency: 'USD',
@@ -148,7 +148,7 @@ describe('free product checkout', () => {
   it('requires a signed-in account before purchasing HADAF Business Manager', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
       id: 'prod-manager',
-      slug: 'freelancer-business-manager',
+      slug: 'hadaf-business-manager',
       name: 'HADAF Business Manager',
       priceCents: 1499,
       currency: 'USD',
@@ -165,6 +165,28 @@ describe('free product checkout', () => {
     expect(body.error).toMatch(/sign in/i);
     expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
     expect(mocks.db.order.create).not.toHaveBeenCalled();
+  });
+
+  it('does not treat the historical paid workbook SKU as a web-app license', async () => {
+    mocks.db.product.findMany.mockResolvedValue([{
+      id: 'prod-legacy-workbook',
+      slug: 'freelancer-business-manager',
+      name: 'Legacy paid workbook',
+      priceCents: 1499,
+      currency: 'USD',
+      fileKey: null,
+    }]);
+
+    const response = await POST(request({
+      email: 'customer@example.com',
+      items: [{ productId: 'prod-legacy-workbook', quantity: 1 }],
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.error).toMatch(/delivery/i);
+    expect(mocks.db.order.create).not.toHaveBeenCalled();
+    expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
   });
 
   it('requires payment configuration for a paid order', async () => {
