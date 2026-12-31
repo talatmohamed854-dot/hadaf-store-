@@ -1,24 +1,24 @@
 import { PrismaClient } from '@prisma/client';
 const db = new PrismaClient();
 async function main() {
-  // Seed only the verified product supplied by the store owner. Avoid publishing mock products as purchasable items.
+  // Excel is the free trial product. Never recreate or reactivate the
+  // historical paid workbook record; it is not the web application.
   const product = {
-    slug: 'freelancer-business-manager',
-    name: 'Freelancer Business Manager',
-    nameAr: 'مدير أعمال المستقل',
-    description: 'A Google Sheets workspace for managing clients, projects, invoices, expenses and payment follow-ups. Includes a bilingual access and usage guide.',
-    descriptionAr: 'نموذج Google Sheets لإدارة العملاء والمشاريع والفواتير والمصروفات ومتابعة مواعيد التحصيل، مع صفحة وصول وتعليمات باللغتين.',
-    priceCents: 1200,
+    slug: 'freelancer-business-manager-free',
+    name: 'HADAF Free Business Manager',
+    nameAr: 'مدير أعمال HADAF — النسخة المجانية',
+    description: 'Try the core business-management workflow with the free Excel workbook. The paid web application is a separate product and license.',
+    descriptionAr: 'جرّب أساسيات إدارة الأعمال باستخدام ملف Excel المجاني. تطبيق الويب المدفوع منتج مستقل بترخيص منفصل.',
+    priceCents: 0,
     currency: 'USD',
-    category: 'Templates',
+    category: 'Free Trial',
     featured: true,
     active: true
   };
   await db.product.upsert({
     where: { slug: product.slug },
-    // Preserve an uploaded private delivery key when re-seeding.
+    // Preserve the uploaded private workbook pointer when re-seeding.
     update: product,
-    // A new product must remain unavailable for sale until a private file is uploaded.
     create: { ...product, fileKey: null }
   });
 }
