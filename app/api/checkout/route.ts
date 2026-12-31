@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
   const publicRef = `HDF-${Date.now().toString(36).toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`;
   const order = await db.order.create({
     data: { publicRef, userId: sessionUser?.id, email, currency, totalCents, items: { create: products.map(p => ({ productId: p.id, quantity: quantities.get(p.id)!, unitPriceCents: p.priceCents })) } },
-    select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, createdAt: true },
+    select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, email: true, createdAt: true },
   });
   void sendOrderCreatedEmail(email, order.publicRef, `${(order.totalCents / 100).toFixed(2)} ${order.currency}`);
   return NextResponse.json({ order, payment, nextStep: 'Send the exact total to the payment address, then submit your transaction hash (TXID) so the order can be verified.' }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
