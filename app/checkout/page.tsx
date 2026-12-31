@@ -6,7 +6,7 @@ import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 type Product = { id: string; slug: string; name: string; nameAr: string; priceCents: number; currency: string };
 type CartLine = { productId: string; quantity: number };
-type OrderInfo = { publicRef: string; status: string; totalCents: number; currency: string };
+type OrderInfo = { publicRef: string; status: string; totalCents: number; currency: string; email: string };
 type DownloadInfo = { productName: string; url: string };
 const t = {
   ar: { back: '← متجر هدف', eyebrow: 'إتمام الطلب', h1: 'أكمل طلبك', h1done: 'تم إنشاء الطلب', empty: 'سلتك فارغة.', browse: 'تصفح المنتجات', remove: 'إزالة', decrease: 'تقليل الكمية', increase: 'زيادة الكمية', total: 'الإجمالي', email: 'البريد الإلكتروني لاستلام المنتج', note: 'الدفع بعملة USDT. بعد إنشاء الطلب ستظهر لك تعليمات الدفع.', appNote: 'ترخيص تطبيق الويب يرتبط بحساب HADAF. سجّل الدخول أولاً ليتم تفعيل الترخيص في حسابك بعد تأكيد الدفع.', signIn: 'تسجيل الدخول أو إنشاء حساب', freeNote: 'هذا المنتج مجاني. سيظهر رابط التنزيل مباشرة بعد إتمام الطلب.', create: 'إنشاء الطلب ودفع USDT', getFree: 'احصل على النسخة المجانية', creating: 'جارٍ إنشاء الطلب…', ref: 'رقم الطلب', saveRef: 'احفظ رقم الطلب لمتابعة حالته.', track: 'تتبع الطلب', download: 'تنزيل المنتج', downloadHelp: 'رابط التنزيل محدود الصلاحية وعدد مرات الاستخدام.', load: 'تعذر تحميل المنتجات. حدّث الصفحة.', fail: 'تعذر إنشاء الطلب.' },
@@ -72,7 +72,7 @@ export default function CheckoutPage() {
       if (response.status === 401 && includesBusinessManager) setNeedsSignIn(true);
       if (!response.ok) throw new Error(data.error || s.fail);
       setOrder(data.order); setPayment(data.payment ?? null); setDownloads(Array.isArray(data.downloads) ? data.downloads : []);
-      try { localStorage.setItem('hadaf-last-order', JSON.stringify({ reference: data.order.publicRef, email: email.trim().toLowerCase() })); } catch { /* ignore */ }
+      try { localStorage.setItem('hadaf-last-order', JSON.stringify({ reference: data.order.publicRef, email: data.order.email || email.trim().toLowerCase() })); } catch { /* ignore */ }
       localStorage.removeItem('hadaf-cart'); setCart([]);
     } catch (e) { setError(e instanceof Error ? e.message : s.fail); }
     finally { setBusy(false); }
