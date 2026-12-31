@@ -27,7 +27,7 @@ const platformItem = {
   productId: "product-platform",
   product: {
     name: "HADAF Business Manager",
-    slug: "freelancer-business-manager",
+    slug: "hadaf-business-manager",
     fileKey: null,
   },
 };
