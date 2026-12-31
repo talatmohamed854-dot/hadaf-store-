@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
 import { getDeliveryPolicy } from '@/lib/settings';
-import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
+import { BUSINESS_MANAGER_PRODUCT_SLUG, FREE_WORKBOOK_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 
 export type DeliveryLink = { productName: string; url: string };
@@ -45,7 +45,7 @@ export async function fulfillOrder(o: Options): Promise<FulfillResult> {
   const policy = await getDeliveryPolicy();
   const TOKEN_TTL_MS = policy.days * 24 * 60 * 60 * 1000;
   const MAX_DOWNLOADS = policy.maxDownloads;
-  const downloadableItems = order.items.filter(item => item.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && Boolean(item.product.fileKey));
+  const downloadableItems = order.items.filter(item => item.product.slug === FREE_WORKBOOK_PRODUCT_SLUG && Boolean(item.product.fileKey));
   const tokens = downloadableItems.map(item => ({ item, ...newToken() }));
   try {
     await db.$transaction(async tx => {
