@@ -21,12 +21,23 @@ export async function DELETE(_request: Request, context: Context) {
   if (membership.role === "MEMBER") {
     return NextResponse.json({ error: "أرشفة العملاء متاحة للمالك والمدير فقط." }, { status: 403 });
   }
-  const result = await db.workspaceClient.updateMany({
-    where: { id: clientId, workspaceId, archivedAt: null },
-    data: { archivedAt: new Date() }
+
+  const result = await db.$transaction(async tx => {
+    const archived = await tx.workspaceClient.updateMany({
+      where: { id: clientId, workspaceId, archivedAt: null },
+      data: { archivedAt: new Date() }
+    });
+    if (!archived.count) return { count: 0 };
+    await tx.workspaceAuditLog.create({
+      data: {
+        workspaceId, actorUserId: user.id, actorEmail: user.email,
+        action: "CLIENT_ARCHIVED", targetType: "CLIENT", targetId: clientId
+      }
+    });
+    return { count: archived.count };
   });
+
   if (!result.count) return NextResponse.json({ error: "العميل غير موجود." }, { status: 404 });
-  await db.workspaceAuditLog.create({ data: { workspaceId, actorUserId: user.id, actorEmail: user.email, action: "CLIENT_ARCHIVED", targetType: "CLIENT", targetId: clientId } });
   return NextResponse.json({ success: true });
 }
 
