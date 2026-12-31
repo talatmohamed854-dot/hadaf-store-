@@ -50,7 +50,7 @@ describe("HADAF phase-two workspace analytics and invoice controls", () => {
     mocks.db.workspaceProject.findMany.mockResolvedValue([{ status: "ACTIVE" }, { status: "COMPLETED" }]);
     mocks.db.workspaceInvoice.findMany.mockResolvedValue([
       {
-        id: "invoice-1",
+        id: "c1234567890123456789012345",
         status: "SENT",
         currency: "USD",
         total: 100,
@@ -75,13 +75,13 @@ describe("HADAF phase-two workspace analytics and invoice controls", () => {
       { id: "activity-1", action: "CLIENT_CREATED", actorEmail: "owner@example.test", targetType: "CLIENT", createdAt: new Date() },
     ]);
     mocks.db.tx.workspaceInvoice.findFirst.mockResolvedValue({
-      id: "invoice-1",
+      id: "c1234567890123456789012345",
       number: "INV-1",
       status: "SENT",
       payments: [],
     });
     mocks.db.tx.workspaceInvoice.update.mockResolvedValue({
-      id: "invoice-1",
+      id: "c1234567890123456789012345",
       number: "INV-1",
       status: "CANCELLED",
     });
@@ -116,30 +116,30 @@ describe("HADAF phase-two workspace analytics and invoice controls", () => {
   });
 
   it("cancels an unpaid invoice and writes an audit event in the same transaction", async () => {
-    const response = await updateWorkspaceResource(patchRequest({ id: "invoice-1", status: "CANCELLED" }), invoiceContext);
+    const response = await updateWorkspaceResource(patchRequest({ id: "c1234567890123456789012345", status: "CANCELLED" }), invoiceContext);
     const body = await response?.json();
 
     expect(response?.status).toBe(200);
     expect(body.invoice.status).toBe("CANCELLED");
     expect(mocks.db.$transaction).toHaveBeenCalledOnce();
     expect(mocks.db.tx.workspaceInvoice.update).toHaveBeenCalledWith({
-      where: { id: "invoice-1" },
+      where: { id: "c1234567890123456789012345" },
       data: { status: "CANCELLED" },
     });
     expect(mocks.db.tx.workspaceAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ action: "INVOICE_CANCELLED", targetId: "invoice-1" }),
+      data: expect.objectContaining({ action: "INVOICE_CANCELLED", targetId: "c1234567890123456789012345" }),
     }));
   });
 
   it("refuses to cancel an invoice that already has payments", async () => {
     mocks.db.tx.workspaceInvoice.findFirst.mockResolvedValue({
-      id: "invoice-1",
+      id: "c1234567890123456789012345",
       number: "INV-1",
       status: "PARTIAL",
       payments: [{ amount: 20 }],
     });
 
-    const response = await updateWorkspaceResource(patchRequest({ id: "invoice-1", status: "CANCELLED" }), invoiceContext);
+    const response = await updateWorkspaceResource(patchRequest({ id: "c1234567890123456789012345", status: "CANCELLED" }), invoiceContext);
 
     expect(response?.status).toBe(409);
     expect(mocks.db.tx.workspaceInvoice.update).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe("HADAF phase-two workspace analytics and invoice controls", () => {
   it("requires an owner or admin to cancel an invoice", async () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ workspaceId: "workspace-1", role: "MEMBER" });
 
-    const response = await updateWorkspaceResource(patchRequest({ id: "invoice-1", status: "CANCELLED" }), invoiceContext);
+    const response = await updateWorkspaceResource(patchRequest({ id: "c1234567890123456789012345", status: "CANCELLED" }), invoiceContext);
 
     expect(response?.status).toBe(403);
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
