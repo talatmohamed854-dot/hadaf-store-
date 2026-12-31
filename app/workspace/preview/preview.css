@@ -113,3 +113,202 @@
   font-size:10px;line-height:1.8
 }
 .pv-demo-notice b{color:#8ddcff;margin-inline-end:5px}
+
+
+/* Responsive workspace preview layout v2 */
+.workspace-preview{
+  box-sizing:border-box;
+  grid-template-columns:clamp(236px,19vw,276px) minmax(0,1fr);
+  overflow-x:clip;
+}
+.workspace-preview *{box-sizing:border-box}
+.pv-sidebar{min-width:0}
+.pv-main{
+  max-width:1740px;
+  min-width:0;
+  width:100%;
+  padding-inline:clamp(22px,3.1vw,52px);
+}
+.pv-header{min-height:92px}
+.pv-hero{
+  min-height:286px;
+  padding:clamp(25px,3vw,42px);
+  gap:clamp(20px,3vw,44px)
+}
+.pv-hero-copy{flex:1 1 56%;max-width:650px}
+.pv-hero-art{flex:0 1 40%;width:40%;max-width:390px;min-width:245px;height:228px}
+.pv-stats{gap:15px;margin:18px 0 20px}
+.pv-stat{
+  min-height:139px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:18px 17px
+}
+.pv-stat-top{font-size:11px}
+.pv-stat strong{font-size:clamp(23px,2vw,30px);margin:12px 0 8px}
+.pv-stat small{font-size:10px}
+.pv-quick-wrap{
+  margin:0 0 22px;
+  padding:17px 18px 18px;
+  border:1px solid rgba(112,170,245,.16);
+  border-radius:15px;
+  background:linear-gradient(135deg,rgba(13,36,65,.7),rgba(8,25,48,.65));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)
+}
+.pv-quick-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px
+}
+.pv-quick-heading h3{margin:5px 0 0;color:#e7f2ff;font-size:13px}
+.pv-quick-heading>span{color:#7798bd;font-size:9px}
+.pv-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.pv-quick-card{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:67px;padding:10px 12px;
+  border:1px solid rgba(105,174,255,.16);border-radius:11px;
+  background:linear-gradient(145deg,rgba(25,62,103,.46),rgba(8,28,52,.5))
+}
+.pv-quick-card>i{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  border:1px solid rgba(107,187,255,.24);border-radius:10px;
+  background:linear-gradient(145deg,rgba(48,145,246,.25),rgba(26,82,147,.14));
+  color:#91d4ff;font-size:17px;font-style:normal
+}
+.pv-quick-card>span{display:grid;gap:4px;min-width:0}
+.pv-quick-card b{color:#e2efff;font-size:10px;white-space:nowrap}
+.pv-quick-card small{color:#7899bd;font-size:8px;white-space:nowrap}
+.pv-quick-card em{margin-inline-start:auto;color:#587ca5;font-size:8px;font-style:normal}
+.pv-overview-grid{grid-template-columns:minmax(0,1.22fr) minmax(300px,.78fr);gap:16px;align-items:stretch}
+.pv-panel{padding:20px;border-radius:16px}
+.pv-chart-panel,.pv-activity-panel{min-height:294px}
+.pv-panel h3{font-size:14px}
+.pv-chart{height:205px;margin-top:23px}
+.pv-chart-legend{font-size:9px}
+.pv-activity-list{margin-top:17px}
+.pv-activity{min-height:51px;padding:10px 0}
+.pv-activity b{font-size:10px}
+.pv-activity small{font-size:9px}
+.pv-table-panel{padding:0}
+.pv-table-wrap table{min-width:650px;font-size:11px}
+.pv-table-wrap th,.pv-table-wrap td{padding:14px 16px}
+.pv-bottom-grid{align-items:stretch;gap:16px;margin:25px 0}
+.pv-bottom-grid>.pv-panel{min-height:252px}
+.pv-finance-row,.pv-finance-total{padding:11px 0;font-size:11px}
+.pv-finance-row b{font-size:12px}
+.pv-member{min-height:53px}
+.pv-settings{padding:21px 22px}
+.pv-section{margin:28px 0}
+.pv-section-head{margin-bottom:17px}
+.pv-section-head h2{font-size:20px}
+.pv-demo-notice{margin-top:17px;padding:12px 16px;font-size:10px}
+
+/* Tablet and compact laptop: move navigation above the content to reclaim width */
+@media(max-width:1100px){
+  .workspace-preview{display:grid;grid-template-columns:minmax(0,1fr)}
+  .pv-sidebar{
+    position:relative;top:auto;height:auto;min-height:0;
+    display:grid;grid-template-columns:minmax(0,1fr);gap:13px;
+    padding:15px clamp(18px,3.5vw,42px) 13px;
+    border-left:0;border-bottom:1px solid rgba(112,174,255,.2);
+    box-shadow:0 12px 35px rgba(0,0,0,.12)
+  }
+  .pv-brand{padding:0 4px}
+  .pv-side-label,.pv-side-bottom{display:none}
+  .pv-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .pv-nav a{
+    min-width:0;min-height:48px;grid-template-columns:22px minmax(0,1fr) auto;
+    gap:7px;padding:7px 9px;font-size:10px
+  }
+  .pv-nav a i{width:22px;height:22px;font-size:13px}
+  .pv-nav a b{font-size:8px}
+  .pv-main{max-width:1480px;padding-inline:clamp(20px,3.8vw,44px)}
+  .pv-hero{min-height:250px}
+  .pv-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pv-overview-grid{grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)}
+  .pv-quick-actions{gap:8px}
+  .pv-quick-card{padding:9px}
+  .pv-quick-card>i{flex-basis:30px;width:30px;height:30px}
+}
+
+/* Phones and small tablets: stack panels and keep the nav horizontally scrollable */
+@media(max-width:780px){
+  .pv-sidebar{gap:10px;padding:13px 15px 10px}
+  .pv-nav{display:flex;overflow-x:auto;overscroll-behavior-x:contain;gap:7px;padding:2px 1px 5px;scrollbar-width:thin}
+  .pv-nav a{flex:0 0 auto;min-height:41px;grid-template-columns:21px auto;padding:6px 10px;font-size:9px}
+  .pv-nav a b{display:none}
+  .pv-nav a i{width:21px;height:21px}
+  .pv-main{padding:0 15px 22px}
+  .pv-header{min-height:76px}
+  .pv-header h1{font-size:16px}
+  .pv-demo-badge{font-size:8px;padding:7px 9px}
+  .pv-header-actions>a{font-size:9px;padding:7px 9px}
+  .pv-hero{min-height:0;padding:22px;gap:12px}
+  .pv-hero h2{font-size:30px}
+  .pv-hero p{font-size:10px}
+  .pv-hero-art{width:36%;min-width:140px;height:175px}
+  .pv-glass-widget{width:100%;padding:12px}
+  .pv-glass-widget>strong{font-size:22px}
+  .pv-orbit{width:155px;height:155px}
+  .pv-orbit-two{width:122px;height:122px}
+  .pv-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pv-stat{min-height:121px;padding:13px}
+  .pv-stat strong{font-size:23px}
+  .pv-quick-wrap{padding:14px;margin-bottom:18px}
+  .pv-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pv-quick-card{min-height:60px}
+  .pv-overview-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .pv-panel{padding:15px}
+  .pv-chart-panel,.pv-activity-panel{min-height:0}
+  .pv-chart{height:175px;margin-top:17px}
+  .pv-activity{min-height:48px}
+  .pv-bottom-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .pv-bottom-grid>.pv-panel{min-height:0}
+  .pv-settings{padding:17px}
+  .pv-section{margin:22px 0}
+  .pv-section-head h2{font-size:17px}
+  .pv-footer{font-size:8px}
+}
+
+/* Narrow phones */
+@media(max-width:480px){
+  .pv-main{padding-inline:12px}
+  .pv-header{align-items:flex-start;flex-direction:column;justify-content:center;gap:8px;padding:12px 0}
+  .pv-header-actions{width:100%;justify-content:space-between;gap:6px}
+  .pv-demo-badge{max-width:75%;line-height:1.5}
+  .pv-hero{display:block;padding:18px}
+  .pv-hero h2{font-size:28px}
+  .pv-hero-art{width:100%;min-width:0;height:170px;margin-top:13px}
+  .pv-quick-heading{align-items:flex-start;flex-direction:column;gap:5px}
+  .pv-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .pv-quick-card{gap:7px;padding:8px}
+  .pv-quick-card>i{flex-basis:28px;width:28px;height:28px}
+  .pv-quick-card b{font-size:9px}
+  .pv-quick-card small{font-size:7px}
+  .pv-section-head{align-items:flex-start}
+  .pv-period{white-space:nowrap}
+  .pv-panel-head{align-items:flex-start;flex-direction:column}
+  .pv-chart-legend{font-size:8px}
+  .pv-chart{height:160px;grid-template-columns:25px minmax(0,1fr);gap:6px}
+  .pv-months{font-size:6px}
+  .pv-table-wrap table{min-width:600px}
+  .pv-footer{flex-direction:column}
+}
+@media(max-width:360px){
+  .pv-stats,.pv-quick-actions{grid-template-columns:minmax(0,1fr)}
+  .pv-stat{min-height:105px}
+  .pv-quick-card{min-height:55px}
+}
+
+/* Keyboard access and restrained motion */
+.pv-nav a:focus-visible,.pv-header a:focus-visible,.pv-settings a:focus-visible{
+  outline:2px solid #76caff;outline-offset:3px
+}
+.pv-stat,.pv-panel,.pv-quick-card{transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.pv-stat:hover,.pv-quick-card:hover{
+  border-color:rgba(105,190,255,.36);
+  box-shadow:0 10px 28px rgba(0,0,0,.16),0 0 20px rgba(42,134,255,.08);
+  transform:translateY(-2px)
+}
+@media(prefers-reduced-motion:reduce){
+  .pv-stat,.pv-panel,.pv-quick-card,.pv-nav a{transition:none!important}
+  .pv-stat:hover,.pv-quick-card:hover{transform:none}
+}
