@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isWorkspaceEntitled } from "@/lib/business-manager-access";
+import { getWorkspaceInvoiceDisplayStatus, isWorkspaceInvoiceOverdue } from "@/lib/workspace-invoices";
 
 type Context = { params: Promise<{ workspaceId: string; resource: string }> };
 
@@ -85,7 +86,7 @@ export async function GET(_request: Request, context: Context) {
       include: { client: { select: { id: true, name: true } }, payments: { select: { amount: true } } },
       orderBy: { createdAt: "desc" }
     });
-    return NextResponse.json({ invoices: invoices.map(i => { const paid = i.payments.reduce((sum, p) => sum + Number(p.amount), 0); const overdue = i.status === "SENT" && i.dueDate && i.dueDate.getTime() < Date.now() && paid < Number(i.total); return { ...i, status: overdue ? "OVERDUE" : i.status, subtotal: Number(i.subtotal), tax: Number(i.tax), total: Number(i.total), payments: i.payments.map(p => ({ amount: Number(p.amount) })) }; }) });
+    return NextResponse.json({ invoices: invoices.map(i => { const paid = i.payments.reduce((sum, p) => sum + Number(p.amount), 0); return { ...i, status: getWorkspaceInvoiceDisplayStatus(i.status, i.dueDate, Number(i.total), paid), subtotal: Number(i.subtotal), tax: Number(i.tax), total: Number(i.total), payments: i.payments.map(p => ({ amount: Number(p.amount) })) }; }) });
   }
   if (resource === "payments") {
     const payments = await db.workspacePayment.findMany({
@@ -110,12 +111,13 @@ export async function GET(_request: Request, context: Context) {
         ? db.workspaceAuditLog.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, action: true, actorEmail: true, targetType: true, createdAt: true } })
         : Promise.resolve([])
     ]);
-    const now = Date.now();
+    const now = new Date();
     const activeProjects = projectRows.filter(p => p.status === "ACTIVE" || p.status === "IN_PROGRESS").length;
     const completedProjects = projectRows.filter(p => p.status === "COMPLETED").length;
     const validInvoices = invoices.filter(i => i.status !== "CANCELLED");
-    const overdueInvoices = validInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now &&
-      Number(i.total) - i.payments.reduce((sum, p) => sum + Number(p.amount), 0) > 0).length;
+    const overdueInvoices = validInvoices.filter(i => isWorkspaceInvoiceOverdue(
+      i.status, i.dueDate, Number(i.total), i.payments.reduce((sum, p) => sum + Number(p.amount), 0), now
+    )).length;
     const currencies = Array.from(new Set([
       ...validInvoices.map(i => i.currency),
       ...payments.map(p => p.currency),
@@ -133,8 +135,9 @@ export async function GET(_request: Request, context: Context) {
       const expenseTotal = currencyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
       return {
         currency, revenue, receivables, expenses: expenseTotal, netCash: revenue - expenseTotal,
-        overdueCount: currencyInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now &&
-          Number(i.total) - i.payments.reduce((sum, p) => sum + Number(p.amount), 0) > 0).length
+        overdueCount: currencyInvoices.filter(i => isWorkspaceInvoiceOverdue(
+          i.status, i.dueDate, Number(i.total), i.payments.reduce((sum, p) => sum + Number(p.amount), 0), now
+        )).length
       };
     });
     return NextResponse.json({
@@ -155,7 +158,7 @@ export async function GET(_request: Request, context: Context) {
       db.workspaceExpense.findMany({ where: { workspaceId, status: "PAID" }, select: { amount: true, currency: true } })
     ]);
     const currencies = Array.from(new Set([...invoices.map(i => i.currency), ...payments.map(p => p.currency), ...expenses.map(e => e.currency)]));
-    const now = Date.now();
+    const now = new Date();
     const reports = currencies.map(currency => {
       const currencyInvoices = invoices.filter(i => i.currency === currency);
       const currencyPayments = payments.filter(p => p.currency === currency);
@@ -166,7 +169,9 @@ export async function GET(_request: Request, context: Context) {
         return sum + Math.max(0, Number(i.total) - paid);
       }, 0);
       const expenseTotal = currencyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
-      const overdueCount = currencyInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now && Number(i.total) - i.payments.reduce((s, p) => s + Number(p.amount), 0) > 0).length;
+      const overdueCount = currencyInvoices.filter(i => isWorkspaceInvoiceOverdue(
+        i.status, i.dueDate, Number(i.total), i.payments.reduce((sum, payment) => sum + Number(payment.amount), 0), now
+      )).length;
       return { currency, revenue, receivables, expenses: expenseTotal, netCash: revenue - expenseTotal, overdueCount, invoiceCount: currencyInvoices.length };
     });
     return NextResponse.json({ reports });
