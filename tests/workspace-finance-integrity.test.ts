@@ -50,24 +50,10 @@ describe("workspace payment and expense integrity", () => {
       status: "SENT"
     });
     mocks.db.tx.workspacePayment.aggregate.mockResolvedValue({ _sum: { amount: 20 } });
-    mocks.db.tx.workspacePayment.create.mockResolvedValue({
+    mocks.db.tx.workspacePayment.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "payment-1",
-      workspaceId: "workspace-1",
-      invoiceId,
-      amount: 80,
-      currency: "USD",
-      method: "BANK_TRANSFER",
-      note: null
-    });
-    mocks.db.tx.workspacePayment.create.mockResolvedValue({
-      id: "payment-1",
-      workspaceId: "workspace-1",
-      invoiceId,
-      amount: 80,
-      currency: "USD",
-      method: "BANK_TRANSFER",
-      note: null
-    });
+      ...data
+    }));
     mocks.db.tx.workspaceExpense.create.mockResolvedValue({
       id: "expense-1",
       workspaceId: "workspace-1",
@@ -169,7 +155,7 @@ describe("workspace payment and expense integrity", () => {
     expect(mocks.db.tx.workspaceAuditLog.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         action: "PAYMENT_RECORDED",
-        details: expect.objectContaining({ standalone: true, amount: 80 })
+        details: expect.objectContaining({ standalone: true, amount: 25 })
       })
     }));
   });
