@@ -10,6 +10,7 @@ on:
       - feature/hadaf-blue-store-experience-2026-12-31
       - feature/hadaf-store-polish-2026-12-31
       - feature/hadaf-preview-responsive-layout-2026-12-31
+      - feature/neon-direct-prisma-migrations-2026-12-31
   pull_request:
     branches:
       - main
@@ -44,6 +45,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
       AUTH_SECRET: ci-only-secret-value-at-least-32-characters-long
     steps:
       - name: Checkout
@@ -77,6 +79,7 @@ jobs:
       - name: Verify additive migration against the pre-workspace store schema
         env:
           PGPASSWORD: hadaf_ci
+          DATABASE_URL_UNPOOLED: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_migration_ci?schema=public
         run: |
           git show 89496d8a4b4e07f73043e6be672e2311618690a1:prisma/schema.prisma > /tmp/hadaf-pre-workspace.prisma
           npx prisma migrate diff --from-empty --to-schema-datamodel /tmp/hadaf-pre-workspace.prisma --script > /tmp/hadaf-pre-workspace.sql
