@@ -16,11 +16,15 @@ const actionName = (action: string) => ({
   WORKSPACE_CREATED: "إنشاء مساحة عمل",
   WORKSPACE_SETTINGS_UPDATED: "تحديث إعدادات المساحة",
   CLIENT_CREATED: "إضافة عميل",
+  CLIENT_UPDATED: "تعديل بيانات عميل",
   CLIENT_ARCHIVED: "أرشفة عميل",
   PROJECT_CREATED: "إنشاء مشروع",
+  PROJECT_UPDATED: "تحديث مشروع",
   INVOICE_CREATED: "إنشاء فاتورة",
+  INVOICE_CANCELLED: "إلغاء فاتورة",
   PAYMENT_RECORDED: "تسجيل دفعة",
-  EXPENSE_CREATED: "تسجيل مصروف"
+  EXPENSE_CREATED: "تسجيل مصروف",
+  EXPENSE_UPDATED: "تعديل مصروف"
 } as Record<string,string>)[action] ?? action;
 
 export default function TeamDashboard() {

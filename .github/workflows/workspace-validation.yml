@@ -6,6 +6,7 @@ on:
       - integration/freelancer-business-manager
       - main
       - feature/business-manager-entitlement-2026-12-30
+      - feature/business-manager-dashboard-phase2-2026-12-30
   pull_request:
     branches:
       - main

@@ -99,6 +99,55 @@ export async function GET(_request: Request, context: Context) {
     const expenses = await db.workspaceExpense.findMany({ where: { workspaceId }, orderBy: { spentAt: "desc" } });
     return NextResponse.json({ expenses: expenses.map(e => ({ ...e, amount: Number(e.amount) })) });
   }
+  if (resource === "overview") {
+    const [clientCount, projectRows, invoices, payments, expenses, activity] = await Promise.all([
+      db.workspaceClient.count({ where: { workspaceId, archivedAt: null } }),
+      db.workspaceProject.findMany({ where: { workspaceId }, select: { status: true } }),
+      db.workspaceInvoice.findMany({ where: { workspaceId }, include: { payments: { select: { amount: true } } } }),
+      db.workspacePayment.findMany({ where: { workspaceId }, select: { amount: true, currency: true } }),
+      db.workspaceExpense.findMany({ where: { workspaceId }, select: { amount: true, currency: true, status: true } }),
+      access.membership.role === "OWNER" || access.membership.role === "ADMIN"
+        ? db.workspaceAuditLog.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, action: true, actorEmail: true, targetType: true, createdAt: true } })
+        : Promise.resolve([])
+    ]);
+    const now = Date.now();
+    const activeProjects = projectRows.filter(p => p.status === "ACTIVE" || p.status === "IN_PROGRESS").length;
+    const completedProjects = projectRows.filter(p => p.status === "COMPLETED").length;
+    const validInvoices = invoices.filter(i => i.status !== "CANCELLED");
+    const overdueInvoices = validInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now &&
+      Number(i.total) - i.payments.reduce((sum, p) => sum + Number(p.amount), 0) > 0).length;
+    const currencies = Array.from(new Set([
+      ...validInvoices.map(i => i.currency),
+      ...payments.map(p => p.currency),
+      ...expenses.map(e => e.currency)
+    ]));
+    const reports = currencies.map(currency => {
+      const currencyInvoices = validInvoices.filter(i => i.currency === currency);
+      const currencyPayments = payments.filter(p => p.currency === currency);
+      const currencyExpenses = expenses.filter(e => e.currency === currency && e.status === "PAID");
+      const revenue = currencyPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const receivables = currencyInvoices.reduce((sum, i) => {
+        const paid = i.payments.reduce((total, p) => total + Number(p.amount), 0);
+        return sum + Math.max(0, Number(i.total) - paid);
+      }, 0);
+      const expenseTotal = currencyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      return {
+        currency, revenue, receivables, expenses: expenseTotal, netCash: revenue - expenseTotal,
+        overdueCount: currencyInvoices.filter(i => i.dueDate && i.dueDate.getTime() < now &&
+          Number(i.total) - i.payments.reduce((sum, p) => sum + Number(p.amount), 0) > 0).length
+      };
+    });
+    return NextResponse.json({
+      summary: {
+        clients: clientCount, projects: projectRows.length, activeProjects, completedProjects,
+        invoices: validInvoices.length,
+        openInvoices: validInvoices.filter(i => ["SENT", "PARTIAL"].includes(i.status)).length,
+        overdueInvoices
+      },
+      reports,
+      recentActivity: activity
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   if (resource === "reports") {
     const [invoices, payments, expenses] = await Promise.all([
       db.workspaceInvoice.findMany({ where: { workspaceId, status: { not: "CANCELLED" } }, include: { payments: { select: { amount: true } } } }),
@@ -122,7 +171,57 @@ export async function GET(_request: Request, context: Context) {
     });
     return NextResponse.json({ reports });
   }
+
   return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
+}
+
+export async function PATCH(request: Request, context: Context) {
+  const { workspaceId, resource } = await context.params;
+  const access = await authorizedWorkspace(workspaceId);
+  if ("response" in access) return access.response;
+  if (resource !== "invoices") return NextResponse.json({ error: "المورد لا يدعم التعديل بهذه الطريقة." }, { status: 404 });
+  if (access.membership.role === "MEMBER") {
+    return NextResponse.json({ error: "إلغاء الفواتير متاح للمالك والمدير فقط." }, { status: 403 });
+  }
+  const schema = z.object({ id: z.string().cuid(), status: z.literal("CANCELLED") });
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "بيانات إلغاء الفاتورة غير صالحة." }, { status: 400 });
+
+  let result: { error: string; status: number } | { invoice: { id: string; number: string; status: string }; alreadyCancelled: boolean };
+  try {
+    result = await db.$transaction(async tx => {
+      const invoice = await tx.workspaceInvoice.findFirst({
+        where: { id: parsed.data.id, workspaceId },
+        include: { payments: { select: { amount: true } } }
+      });
+      if (!invoice) return { error: "الفاتورة غير موجودة في مساحة العمل.", status: 404 };
+      if (invoice.status === "CANCELLED") return { invoice, alreadyCancelled: true };
+      const paid = invoice.payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+      if (paid > 0 || invoice.status === "PAID") {
+        return { error: "لا يمكن إلغاء فاتورة لها دفعات مسجلة.", status: 409 };
+      }
+      const updated = await tx.workspaceInvoice.update({ where: { id: invoice.id }, data: { status: "CANCELLED" } });
+      await tx.workspaceAuditLog.create({
+        data: {
+          workspaceId, actorUserId: access.user.id, actorEmail: access.user.email,
+          action: "INVOICE_CANCELLED", targetType: "INVOICE", targetId: invoice.id,
+          details: { number: invoice.number, previousStatus: invoice.status }
+        }
+      });
+      return { invoice: updated, alreadyCancelled: false };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+    if (code === "P2034") {
+      return NextResponse.json({ error: "تزامنت عملية دفع مع إلغاء الفاتورة. حدّث البيانات وحاول مجدداً." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "تعذر إلغاء الفاتورة بأمان. حاول مجدداً." }, { status: 500 });
+  }
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json({
+    success: true, alreadyCancelled: result.alreadyCancelled,
+    invoice: { id: result.invoice.id, number: result.invoice.number, status: result.invoice.status }
+  });
 }
 
 export async function POST(request: Request, context: Context) {
