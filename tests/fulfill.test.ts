@@ -27,7 +27,7 @@ const platformItem = {
   productId: "product-platform",
   product: {
     name: "HADAF Business Manager",
-    slug: "freelancer-business-manager",
+    slug: "hadaf-business-manager",
     fileKey: null,
   },
 };
@@ -78,6 +78,37 @@ describe("platform licence fulfillment", () => {
     }));
     expect(mocks.db.tx.downloadToken.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ productId: "product-free" })],
+    });
+  });
+
+  it("keeps secure file reissue available for an already-paid historical workbook order", async () => {
+    const legacyWorkbookItem = {
+      id: "item-legacy",
+      productId: "product-legacy",
+      product: {
+        name: "Legacy paid workbook",
+        slug: "freelancer-business-manager",
+        fileKey: "db:file-legacy",
+      },
+    };
+    mocks.db.order.findUnique.mockResolvedValue({
+      id: "order-legacy",
+      publicRef: "HDF-LEGACY",
+      status: "PAID",
+      totalCents: 1200,
+      currency: "USD",
+      email: "buyer@example.test",
+      items: [legacyWorkbookItem],
+    });
+
+    const result = await reissueLinks("HDF-LEGACY");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.links).toHaveLength(1);
+    expect(result.links[0].productName).toBe("Legacy paid workbook");
+    expect(mocks.db.downloadToken.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ productId: "product-legacy" })],
     });
   });
 

@@ -176,15 +176,54 @@ async function main() {
     if (!existing) { await db.user.create({ data: { email, passwordHash: await bcrypt.hash(password, 12), role: 'ADMIN' } }); console.log(`Admin created: ${email}`); }
     else if (existing.role !== 'ADMIN') { await db.user.update({ where: { email }, data: { role: 'ADMIN' } }); console.log(`Admin role granted: ${email}`); }
   }
-  const slug = 'freelancer-business-manager';
-  if (!(await db.product.findUnique({ where: { slug } }))) {
+  // Retire the historical paid workbook from the public catalogue while
+  // keeping the Product row and its file pointer for existing paid orders.
+  const retiredWorkbook = await db.product.updateMany({
+    where: { slug: 'freelancer-business-manager', active: true },
+    data: { active: false },
+  });
+  if (retiredWorkbook.count > 0) {
+    console.log('HADAF: retired paid workbook listing deactivated; historical orders and files were preserved.');
+  }
+
+  // Create the free workbook catalogue row only when missing. New rows stay
+  // inactive until a private workbook is uploaded and verified in product admin.
+  const freeSlug = 'freelancer-business-manager-free';
+  if (!(await db.product.findUnique({ where: { slug: freeSlug } }))) {
     await db.product.create({ data: {
-      slug, name: 'Freelancer Business Manager', nameAr: 'مدير أعمال المستقل',
-      description: 'A Google Sheets workspace for managing clients, projects, invoices, expenses and payment follow-ups. Includes a bilingual access and usage guide.',
-      descriptionAr: 'نموذج Google Sheets لإدارة العملاء والمشاريع والفواتير والمصروفات ومتابعة مواعيد التحصيل، مع صفحة وصول وتعليمات باللغتين.',
-      priceCents: 1200, currency: 'USD', category: 'Templates', featured: true, active: true, fileKey: null,
+      slug: freeSlug,
+      name: 'HADAF Free Business Manager',
+      nameAr: 'مدير أعمال HADAF — النسخة المجانية',
+      description: 'A free Excel trial of the HADAF business-management workflow.',
+      descriptionAr: 'نسخة Excel مجانية لتجربة أساسيات إدارة الأعمال في HADAF.',
+      priceCents: 0,
+      currency: 'USD',
+      category: 'Free Trial',
+      featured: true,
+      active: false,
+      fileKey: null,
     } });
-    console.log('First product created without a delivery file; upload its private file before enabling sales.');
+    console.log('HADAF free workbook trial created as inactive until its private file is verified.');
+  }
+
+  // The paid web application is separate from both workbook products.
+  // Keep it inactive until product QA and launch approval are complete.
+  const appSlug = 'hadaf-business-manager';
+  if (!(await db.product.findUnique({ where: { slug: appSlug } }))) {
+    await db.product.create({ data: {
+      slug: appSlug,
+      name: 'HADAF Business Manager',
+      nameAr: 'HADAF Business Manager — منصة إدارة الأعمال',
+      description: 'A web-based business workspace for managing clients, projects, invoices, payments, expenses, reports and team access.',
+      descriptionAr: 'منصة ويب متكاملة لإدارة العملاء والمشاريع والفواتير والمدفوعات والمصروفات والتقارير وأعضاء الفريق.',
+      priceCents: 1499,
+      currency: 'USD',
+      category: 'Business Software',
+      featured: false,
+      active: false,
+      fileKey: null,
+    } });
+    console.log('HADAF Business Manager web-app product created as inactive at USD 14.99.');
   }
 
   await importFreeGoogleSheetOnce();

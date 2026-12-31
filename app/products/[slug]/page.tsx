@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import ProductDetailCopy from '@/components/product-detail-copy';
 import ProductDetailGallery from '@/components/product-detail-gallery';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,8 +33,9 @@ export default async function ProductDetailPage({ params }: Props) {
   if (!product) notFound();
 
   const isFree = product.priceCents === 0;
+  const isBusinessManager = product.slug === BUSINESS_MANAGER_PRODUCT_SLUG;
   const price = isFree ? 'FREE / مجاني' : (product.priceCents / 100).toFixed(2) + ' ' + product.currency;
-  const gallery = (product.slug === 'freelancer-business-manager' || product.slug === 'freelancer-business-manager-free')
+  const gallery = (product.slug === 'freelancer-business-manager' || product.slug === 'freelancer-business-manager-free' || isBusinessManager)
     ? [
         '/images/products/freelancer-business-manager/freelancer-business-manager-feature.png',
         '/images/products/freelancer-business-manager/freelancer-business-manager-workflow.png',
@@ -55,7 +57,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
         <div className="product-detail-copy">
           {product.featured && <span className="product-tag">FEATURED PRODUCT</span>}
-          <ProductDetailCopy productId={product.id} name={product.name} nameAr={product.nameAr} description={product.description} descriptionAr={product.descriptionAr} category={product.category} price={price} isFree={isFree} />
+          <ProductDetailCopy productId={product.id} name={product.name} nameAr={product.nameAr} description={product.description} descriptionAr={product.descriptionAr} category={product.category} price={price} isFree={isFree} isBusinessManager={isBusinessManager} />
         </div>
       </section>
     </main>

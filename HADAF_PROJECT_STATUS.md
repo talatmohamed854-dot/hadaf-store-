@@ -288,3 +288,29 @@ The external health endpoint could not be reached from this execution environmen
 3. Verify the order lookup/reissue flow for a free order.
 4. Review product page copy and cover image, then confirm the free listing.
 5. Only after staging verification, plan the production listing. Do not change the paid product price or production data as part of this work.
+
+## Superseding product identity update — 2026-12-31
+
+This section supersedes older status text that described the paid workbook SKU as the Business Manager application.
+
+### Canonical product separation
+- Free Excel trial: `freelancer-business-manager-free`, USD 0. It is the workbook trial only.
+- Paid web application: `hadaf-business-manager`, target one-time price USD 14.99. It is the actual HADAF Business Manager product.
+- Historical paid workbook record: `freelancer-business-manager`. It is not the web application and must not grant application access. Keep it inactive so historical OrderItem records remain referentially intact; do not seed or reactivate it.
+
+### Implementation in progress
+- Feature branch: `feature/hadaf-business-manager-web-license-2026-12-31`, based on `hadaf-staging-security`.
+- Added a shared product-slug module and changed the access check to require a PAID order tied to the dedicated web-app SKU and signed-in user ID.
+- Checkout recognizes the web app as a non-downloadable product, requires a signed-in account, uses the account email, and leaves the paid order pending until payment verification.
+- Fulfilment creates download tokens only for file products; the web app grants access through the paid order entitlement.
+- Bootstrap now creates the web-app catalogue record at USD 14.99 as inactive. It does not create/re-activate the historical paid workbook.
+- The normal seed now targets only the free Excel trial and preserves its private file pointer.
+- Product details, checkout/login return path, account orders, and order lookup distinguish an app licence from downloadable Excel files.
+- Added tests for dedicated SKU entitlement and rejection of the historical workbook SKU as an app licence.
+
+### Safety and verification state
+- The staging database currently has an inactive historical paid workbook row and an active free workbook row; no web-app SKU row existed at the last read-only check. The next staging bootstrap will insert the app SKU as inactive.
+- Existing staging order history is not deleted or rewritten.
+- Production database, production catalog, production service, payment settings, and customer records were not changed.
+- CI and staging runtime verification for this feature branch are pending. The app listing remains inactive until the product QA and launch decision are complete.
+

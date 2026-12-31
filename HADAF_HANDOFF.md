@@ -95,3 +95,13 @@ Start by reading the three HADAF files above and verify current GitHub branch/PR
 - Next owner-only action: set staging-only `ADMIN_EMAIL` and `ADMIN_PASSWORD` directly in Render Dashboard, without sharing either value in chat. Then trigger one staging redeploy so bootstrap can create the admin account.
 - After admin login, upload the owner-approved private artifact through the admin UI and execute all delivery security tests. Keep PR #19 open/unmerged. Do not touch production or begin storefront UI before this is complete.
 - The health endpoint could not be independently fetched from this environment; Render deploy status/logs confirm service startup, but HTTP health verification remains pending.
+
+## Latest development checkpoint — web-app product identity separation (2026-12-31)
+- Active work branch: `feature/hadaf-business-manager-web-license-2026-12-31`, based on `hadaf-staging-security`.
+- Canonical products: free workbook `freelancer-business-manager-free` (USD 0); paid web application `hadaf-business-manager` (target one-time price USD 14.99); historical paid workbook `freelancer-business-manager` is not the app.
+- The branch moves entitlement checks to the dedicated app SKU, makes the app catalogue row bootstrap as inactive, changes the seed to the free workbook, requires account sign-in for app checkout, avoids file tokens for app purchases, and routes paid app buyers to `/workspace`.
+- The old paid workbook row is intentionally not deleted while historical orders reference it. It must remain inactive and never confer app entitlement.
+- Added/updated unit tests for app SKU entitlement, checkout sign-in, non-download app checkout, old workbook SKU rejection, and no-download-token fulfilment.
+- Next: create PR targeting `hadaf-staging-security`; inspect and pass workspace validation CI. If CI passes, deploy to the isolated staging service only after review, then test that old workbook orders do not unlock `/workspace`, a paid app SKU order does, and the free workbook remains a private file download. Keep app product inactive and do not touch production or mark real orders paid.
+- No production database, production settings, live orders, or real payment was changed.
+
