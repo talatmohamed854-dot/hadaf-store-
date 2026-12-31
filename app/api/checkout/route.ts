@@ -8,7 +8,7 @@ import { getPaymentInstructions } from '@/lib/payment-config';
 import { getSessionUser } from '@/lib/auth';
 import { getDeliveryPolicy } from '@/lib/settings';
 import { sendDeliveryEmail, sendOrderCreatedEmail } from '@/lib/email';
-import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
+import { BUSINESS_MANAGER_PRODUCT_SLUG, FREE_WORKBOOK_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 const checkoutSchema = z.object({ email: z.string().trim().email().max(254), items: z.array(z.object({ productId: z.string().min(1).max(100), quantity: z.number().int().min(1).max(10) })).min(1).max(30) });
 
@@ -22,8 +22,13 @@ export async function POST(request: NextRequest) {
   for (const item of parsed.data.items) quantities.set(item.productId, Math.min(10, (quantities.get(item.productId) ?? 0) + item.quantity));
   const products = await db.product.findMany({ where: { id: { in: [...quantities.keys()] }, active: true } });
   if (products.length !== quantities.size) return NextResponse.json({ error: 'One or more products are unavailable' }, { status: 400 });
+  // Only the Excel trial and the web application are current saleable SKUs.
+  // The old paid workbook SKU remains historical and cannot be purchased again.
+  if (products.some(p => p.slug !== BUSINESS_MANAGER_PRODUCT_SLUG && p.slug !== FREE_WORKBOOK_PRODUCT_SLUG)) {
+    return NextResponse.json({ error: 'This product listing is no longer available for purchase.' }, { status: 409 });
+  }
   // The Business Manager is a web-platform licence, not a downloadable file.
-  const downloadableProducts = products.filter(p => p.slug !== BUSINESS_MANAGER_PRODUCT_SLUG);
+  const downloadableProducts = products.filter(p => p.slug === FREE_WORKBOOK_PRODUCT_SLUG);
   if (downloadableProducts.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
   // Reject broken database-backed delivery references before creating an order.
   const databaseFileIds = databaseDeliveryFileIds(downloadableProducts.map(p => p.fileKey));
@@ -77,7 +82,7 @@ export async function POST(request: NextRequest) {
           status: 'PAID', paymentProvider: 'FREE', paidAt: now,
           items: { create: products.map(p => ({ productId: p.id, quantity: quantities.get(p.id)!, unitPriceCents: p.priceCents })) },
         },
-        select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, createdAt: true },
+        select: { id: true, publicRef: true, status: true, currency: true, totalCents: true, email: true, createdAt: true },
       });
       await tx.downloadToken.createMany({
         data: tokenRows.map(t => ({
