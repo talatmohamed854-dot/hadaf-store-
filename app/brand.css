@@ -362,3 +362,73 @@ footer{
   .nav-actions>a.lang{display:none}
   .nav-actions{margin-inline-start:auto}
 }
+
+
+/* Final storefront polish: payments, product media, and account details */
+.pay-box{
+  color:#e5f1ff!important;
+  border:1px solid rgba(113,181,255,.25)!important;
+  background:linear-gradient(145deg,rgba(15,42,74,.94),rgba(7,25,48,.97))!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045)
+}
+.pay-box h2{color:#f0f7ff}
+.pay-address code{
+  color:#dcecff!important;
+  background:#061a32!important;
+  border:1px solid rgba(112,174,255,.28)!important;
+  border-radius:9px
+}
+.pay-address button{
+  color:#fff!important;
+  background:linear-gradient(110deg,#287fe7,#1454af)!important;
+  border:1px solid rgba(120,190,255,.4)!important;
+  box-shadow:0 7px 18px rgba(17,91,192,.2)
+}
+.pay-warn{
+  color:#f3d7a5!important;
+  background:rgba(133,87,24,.18)!important;
+  border:1px solid rgba(242,185,104,.27)!important;
+  border-radius:10px
+}
+.pay-done{color:#83e8cf!important}
+.detail-gallery-main{
+  background:
+    radial-gradient(ellipse at 50% 8%,rgba(48,137,255,.22),transparent 58%),
+    linear-gradient(145deg,#102b4b,#071a32)!important;
+  border:1px solid rgba(112,174,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 40px rgba(0,0,0,.18)
+}
+.detail-gallery-thumbs button{
+  background:#0b2340!important;
+  border-color:rgba(112,174,255,.24)!important
+}
+.detail-gallery-thumbs button.selected{
+  border:2px solid #55b5ff!important;
+  box-shadow:0 0 0 2px rgba(85,181,255,.18),0 0 18px rgba(45,134,255,.14)!important
+}
+.detail-gallery-thumbs button:focus-visible{
+  outline:3px solid #62b8ff!important;
+  outline-offset:3px
+}
+.product-detail-price{color:#89caff}
+.product-detail-note{color:#92accb}
+.product-detail-toolbar .lang{
+  color:#c9e4ff;background:rgba(16,43,76,.72);
+  border:1px solid rgba(112,174,255,.24)
+}
+.checkout-line-controls .checkout-remove{
+  color:#ffb6c2!important;
+  border-color:rgba(239,118,145,.27)!important;
+  background:rgba(136,35,61,.16)!important
+}
+.checkout-card .auth-switch{color:#78c9ff}
+.account-actions .admin-btn{background:linear-gradient(110deg,#287fe7,#1454af)}
+/* Keep the same contrast in Arabic, English and on narrow screens */
+.pay-address code,.checkout-line-main,.order-result dd{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:560px){
+  .pay-box{padding:15px}
+  .pay-address{align-items:stretch}
+  .pay-address code{flex-basis:100%;min-width:0}
+  .detail-gallery-main{min-height:220px}
+  .detail-gallery-thumbs{gap:6px}
+}

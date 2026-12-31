@@ -105,3 +105,11 @@
 @media(max-width:1050px){.workspace-preview{grid-template-columns:220px minmax(0,1fr)}.pv-overview-grid{grid-template-columns:1fr}.pv-hero-art{width:34%}.pv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.workspace-preview{grid-template-columns:1fr}.pv-sidebar{position:relative;height:auto;padding:14px 14px 10px;border-left:0;border-bottom:1px solid rgba(112,174,255,.18)}.pv-brand{padding:0 4px 10px}.pv-side-label,.pv-side-bottom{display:none}.pv-nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}.pv-nav a{flex:0 0 auto;min-height:40px;grid-template-columns:22px auto;padding:0 9px;font-size:9px}.pv-nav a b{display:none}.pv-nav a i{width:22px;height:22px;font-size:12px}.pv-main{padding:0 13px 18px}.pv-header{min-height:72px}.pv-header h1{font-size:15px}.pv-demo-badge{font-size:8px;padding:7px}.pv-header-actions>a{font-size:9px;padding:7px}.pv-hero{min-height:0;padding:20px;gap:6px}.pv-hero h2{font-size:27px}.pv-hero p{font-size:10px}.pv-hero-art{min-width:125px;width:34%;height:160px}.pv-glass-widget{padding:11px;width:100%}.pv-glass-widget>strong{font-size:20px}.pv-orbit{width:145px;height:145px}.pv-orbit-two{width:115px;height:115px}.pv-spark{font-size:17px}.pv-panel{padding:13px}.pv-bottom-grid{grid-template-columns:1fr}.pv-chart{height:155px}.pv-section-head h2{font-size:16px}}
 @media(max-width:440px){.pv-header{align-items:flex-start;flex-direction:column;padding:12px 0}.pv-header-actions{width:100%;justify-content:space-between}.pv-hero{display:block}.pv-hero-art{width:100%;height:172px;margin-top:15px}.pv-stats{gap:8px}.pv-stat{padding:11px}.pv-stat-top{font-size:8px}.pv-stat strong{font-size:21px}.pv-stat small{font-size:8px}.pv-section-head{align-items:flex-start}.pv-section-head p{font-size:9px}.pv-panel-head{align-items:flex-start;flex-direction:column}.pv-chart-legend{font-size:7px}.pv-footer{flex-direction:column}.pv-footer span:last-child{overflow-wrap:anywhere}}
+
+
+.pv-demo-notice{
+  margin:16px 0 0;padding:11px 14px;border:1px solid rgba(95,190,244,.23);
+  border-radius:10px;color:#b9d7f4;background:linear-gradient(105deg,rgba(25,91,155,.18),rgba(20,53,89,.2));
+  font-size:10px;line-height:1.8
+}
+.pv-demo-notice b{color:#8ddcff;margin-inline-end:5px}

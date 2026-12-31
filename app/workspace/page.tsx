@@ -25,7 +25,7 @@ export default async function WorkspacePage() {
           <div className="workspace-actions">
             <Link href="/">العودة إلى متجر HADAF</Link>
             <Link href="/account">عرض حسابي</Link>
-            {user.role === "ADMIN" && <Link href="/workspace/preview">معاينة لوحة العمل التجريبية</Link>}
+            <Link href="/workspace/preview">معاينة شكل مساحة العمل</Link>
           </div>
         </section>
       </main>

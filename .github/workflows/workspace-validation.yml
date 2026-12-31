@@ -8,6 +8,7 @@ on:
       - feature/business-manager-entitlement-2026-12-30
       - feature/business-manager-dashboard-phase2-2026-12-30
       - feature/hadaf-blue-store-experience-2026-12-31
+      - feature/hadaf-store-polish-2026-12-31
   pull_request:
     branches:
       - main
