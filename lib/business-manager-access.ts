@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from "@/lib/product-slugs";
 
 /**
  * A paid HADAF Business Manager order grants a permanent product
@@ -11,8 +12,6 @@ import { db } from "@/lib/db";
  * Team members receive access through an entitled workspace owner; they do
  * not need to purchase a second copy merely to accept a workspace invitation.
  */
-export const BUSINESS_MANAGER_PRODUCT_SLUG = "freelancer-business-manager";
-
 const paidBusinessManagerOrder = {
   status: "PAID",
   items: {
