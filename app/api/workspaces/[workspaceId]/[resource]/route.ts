@@ -223,7 +223,6 @@ export async function PATCH(request: Request, context: Context) {
     invoice: { id: result.invoice.id, number: result.invoice.number, status: result.invoice.status }
   });
 }
-}
 
 export async function POST(request: Request, context: Context) {
   const { workspaceId, resource } = await context.params;
