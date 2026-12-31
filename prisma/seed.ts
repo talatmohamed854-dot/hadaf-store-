@@ -12,14 +12,13 @@ async function main() {
     priceCents: 0,
     currency: 'USD',
     category: 'Free Trial',
-    featured: true,
-    active: true
+    featured: true
   };
   await db.product.upsert({
     where: { slug: product.slug },
     // Preserve the uploaded private workbook pointer when re-seeding.
     update: product,
-    create: { ...product, fileKey: null }
+    create: { ...product, fileKey: null, active: false }
   });
 }
 main().finally(() => db.$disconnect());
