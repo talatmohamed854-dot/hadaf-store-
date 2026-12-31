@@ -35,15 +35,30 @@ export async function POST(request: Request) {
   }
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "بيانات مساحة العمل غير صالحة." }, { status: 400 });
-  const workspace = await db.workspace.create({
-    data: {
-      name: parsed.data.name,
-      currency: parsed.data.currency,
-      ownerId: user.id,
-      members: { create: { userId: user.id, role: "OWNER" } }
-    },
-    select: { id: true, name: true, currency: true, createdAt: true }
+
+  const workspace = await db.$transaction(async tx => {
+    const created = await tx.workspace.create({
+      data: {
+        name: parsed.data.name,
+        currency: parsed.data.currency,
+        ownerId: user.id,
+        members: { create: { userId: user.id, role: "OWNER" } }
+      },
+      select: { id: true, name: true, currency: true, createdAt: true }
+    });
+    await tx.workspaceAuditLog.create({
+      data: {
+        workspaceId: created.id,
+        actorUserId: user.id,
+        actorEmail: user.email,
+        action: "WORKSPACE_CREATED",
+        targetType: "WORKSPACE",
+        targetId: created.id,
+        details: { name: created.name, currency: created.currency }
+      }
+    });
+    return created;
   });
-  await db.workspaceAuditLog.create({ data: { workspaceId: workspace.id, actorUserId: user.id, actorEmail: user.email, action: "WORKSPACE_CREATED", targetType: "WORKSPACE", targetId: workspace.id, details: { name: workspace.name, currency: workspace.currency } } });
+
   return NextResponse.json({ workspace }, { status: 201 });
 }
