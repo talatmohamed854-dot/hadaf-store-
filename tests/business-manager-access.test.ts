@@ -11,10 +11,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 
 import {
-  BUSINESS_MANAGER_PRODUCT_SLUG,
   hasBusinessManagerPurchase,
   isWorkspaceEntitled,
 } from "@/lib/business-manager-access";
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from "@/lib/product-slugs";
 
 const user = { id: "owner-1", email: "owner@example.test" };
 
