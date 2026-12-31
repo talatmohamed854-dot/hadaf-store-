@@ -64,6 +64,19 @@ export default function WorkspacePreviewPage() {
         <section className="pv-section">
           <div className="pv-section-head"><div><span className="pv-overline">YOUR BUSINESS AT A GLANCE</span><h2>ملخص الأداء</h2><p>مؤشرات توضيحية لمساحة العمل.</p></div><span className="pv-period">هذا الشهر <b>⌄</b></span></div>
           <div className="pv-stats">{stats.map((s) => <article className={`pv-stat tone-${s.tone}`} key={s.label}><div className="pv-stat-top"><span>{s.label}</span><i>{s.icon}</i></div><strong>{s.value}</strong><small>{s.note}</small><span className="pv-stat-glow"/></article>)}</div>
+
+          <div className="pv-quick-wrap">
+            <div className="pv-quick-heading">
+              <div><span className="pv-overline">WORKSPACE SHORTCUTS</span><h3>اختصارات مساحة العمل</h3></div>
+              <span>أمثلة مرئية · غير مفعّلة في المعاينة</span>
+            </div>
+            <div className="pv-quick-actions">
+              <div className="pv-quick-card"><i>＋</i><span><b>إضافة عميل</b><small>تسجيل عميل جديد</small></span><em>01</em></div>
+              <div className="pv-quick-card"><i>▦</i><span><b>إنشاء مشروع</b><small>تنظيم مهمة جديدة</small></span><em>02</em></div>
+              <div className="pv-quick-card"><i>▤</i><span><b>إصدار فاتورة</b><small>متابعة المستحقات</small></span><em>03</em></div>
+              <div className="pv-quick-card"><i>↗</i><span><b>تسجيل مصروف</b><small>تحديث السجل المالي</small></span><em>04</em></div>
+            </div>
+          </div>
           <div className="pv-overview-grid">
             <article className="pv-panel pv-chart-panel">
               <div className="pv-panel-head"><div><span className="pv-overline">CASH FLOW</span><h3>نظرة على التدفقات المالية</h3></div><span className="pv-chart-legend"><i/> الإيرادات <i className="expense-dot"/> المصروفات</span></div>
