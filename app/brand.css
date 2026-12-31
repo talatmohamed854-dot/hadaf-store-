@@ -351,3 +351,14 @@ footer{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* Keep all primary destinations available on narrow phones */
+@media(max-width:560px){
+  .nav{height:auto;min-height:0;flex-wrap:wrap;row-gap:9px;padding-top:10px;padding-bottom:9px}
+  .nav nav{display:flex;order:3;width:100%;flex-wrap:wrap;gap:8px 15px;padding:9px 2px 2px;border-top:1px solid rgba(111,174,255,.15)}
+  .nav nav a{display:inline-flex;align-items:center;font-size:10px;white-space:nowrap}
+  .nav nav .mobile-nav-link{display:inline-flex}
+  .nav-actions>a.lang{display:none}
+  .nav-actions{margin-inline-start:auto}
+}
