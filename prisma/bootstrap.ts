@@ -176,6 +176,16 @@ async function main() {
     if (!existing) { await db.user.create({ data: { email, passwordHash: await bcrypt.hash(password, 12), role: 'ADMIN' } }); console.log(`Admin created: ${email}`); }
     else if (existing.role !== 'ADMIN') { await db.user.update({ where: { email }, data: { role: 'ADMIN' } }); console.log(`Admin role granted: ${email}`); }
   }
+  // Retire the historical paid workbook from the public catalogue while
+  // keeping the Product row and its file pointer for existing paid orders.
+  const retiredWorkbook = await db.product.updateMany({
+    where: { slug: 'freelancer-business-manager', active: true },
+    data: { active: false },
+  });
+  if (retiredWorkbook.count > 0) {
+    console.log('HADAF: retired paid workbook listing deactivated; historical orders and files were preserved.');
+  }
+
   // Create the free workbook catalogue row only when missing. New rows stay
   // inactive until a private workbook is uploaded and verified in product admin.
   const freeSlug = 'freelancer-business-manager-free';
