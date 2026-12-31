@@ -186,7 +186,7 @@ describe('free product checkout', () => {
     const body = await response.json();
 
     expect(response.status).toBe(409);
-    expect(body.error).toMatch(/delivery/i);
+    expect(body.error).toMatch(/no longer available/i);
     expect(mocks.db.order.create).not.toHaveBeenCalled();
     expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
   });
