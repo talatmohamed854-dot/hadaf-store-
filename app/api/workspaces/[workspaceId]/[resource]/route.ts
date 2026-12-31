@@ -172,6 +172,9 @@ export async function GET(_request: Request, context: Context) {
     return NextResponse.json({ reports });
   }
 
+  return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
+}
+
 export async function PATCH(request: Request, context: Context) {
   const { workspaceId, resource } = await context.params;
   const access = await authorizedWorkspace(workspaceId);
@@ -220,8 +223,6 @@ export async function PATCH(request: Request, context: Context) {
     invoice: { id: result.invoice.id, number: result.invoice.number, status: result.invoice.status }
   });
 }
-
-  return NextResponse.json({ error: "المورد المطلوب غير مدعوم." }, { status: 404 });
 }
 
 export async function POST(request: Request, context: Context) {
