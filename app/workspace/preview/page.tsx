@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
 import "./preview.css";
 
 const stats = [
@@ -17,11 +15,7 @@ const activities = [
   { title: "اقترب موعد تسليم مشروع", detail: "متجر نواة · خلال يومين", icon: "!", tone: "warning" },
 ];
 
-export default async function WorkspacePreviewPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/login");
-  if (user.role !== "ADMIN") redirect("/workspace");
-
+export default function WorkspacePreviewPage() {
   return (
     <main className="workspace-preview" dir="rtl">
       <aside className="pv-sidebar">
@@ -43,15 +37,16 @@ export default async function WorkspacePreviewPage() {
       <section className="pv-main">
         <header className="pv-header">
           <div><span className="pv-overline">HADAF / BUSINESS WORKSPACE</span><h1>لوحة إدارة أعمالك</h1></div>
-          <div className="pv-header-actions"><span className="pv-demo-badge">DEMO · بيانات توضيحية</span><Link href="/account">حسابي ↗</Link></div>
+          <div className="pv-header-actions"><span className="pv-demo-badge">DEMO · بيانات افتراضية لا تخص حسابك</span><Link href="/account">حسابي ↗</Link></div>
         </header>
 
+        <div className="pv-demo-notice" role="note"><b>معاينة تجريبية:</b> الأرقام والأسماء المعروضة أمثلة افتراضية وليست بيانات فعلية. هذه الصفحة للعرض فقط ولا تفتح وظائف Business Manager المدفوعة.</div>
         <section className="pv-hero" id="pv-overview">
           <div className="pv-hero-copy">
             <span className="pv-kicker"><i /> مساحة عملك في مكان واحد</span>
             <h2>رؤية أوضح.<br /><em>قرارات أذكى.</em></h2>
             <p>نظرة موحدة على العملاء والمشروعات والفواتير والتدفقات المالية، بواجهة مصممة لتسهيل إدارة أعمالك اليومية.</p>
-            <span className="pv-readonly">معاينة مرئية · بيانات تجريبية فقط</span>
+            <span className="pv-readonly">واجهة توضيحية فقط · لا تحفظ بيانات ولا تمنح ترخيصًا</span>
           </div>
           <div className="pv-hero-art" aria-hidden="true">
             <div className="pv-orbit pv-orbit-one" /><div className="pv-orbit pv-orbit-two" />
@@ -98,7 +93,7 @@ export default async function WorkspacePreviewPage() {
           <article className="pv-panel" id="pv-team"><span className="pv-overline">TEAM & PERMISSIONS</span><h3>الفريق والصلاحيات</h3><div className="pv-member"><span className="pv-avatar">A</span><div><b>مسؤول المساحة</b><small>OWNER · تحكم كامل</small></div><span className="pv-member-state">نشط</span></div><div className="pv-member"><span className="pv-avatar avatar-two">M</span><div><b>عضو الفريق</b><small>MEMBER · وصول محدود</small></div><span className="pv-member-state">نشط</span></div><p className="pv-muted">تُدار صلاحيات الأعضاء ودعوات الفريق من داخل مساحة العمل المرخصة.</p></article>
         </section>
         <section className="pv-panel pv-settings" id="pv-settings"><span className="pv-overline">WORKSPACE SETTINGS</span><h3>إعدادات مساحة العمل</h3><p>إعدادات العملة، بيانات مساحة العمل، وأدوات التحكم بالوصول. تظهر الخيارات الفعلية بعد تفعيل الترخيص.</p><Link href="/workspace">العودة إلى صفحة الترخيص ←</Link></section>
-        <footer className="pv-footer"><span>HADAF · مساحة موحدة لإدارة الأعمال المستقلة</span><span>PREVIEW BUILD · {user.email}</span></footer>
+        <footer className="pv-footer"><span>HADAF · مساحة موحدة لإدارة الأعمال المستقلة</span><span>PREVIEW BUILD · SAMPLE DATA ONLY</span></footer>
       </section>
     </main>
   );
