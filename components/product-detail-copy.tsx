@@ -11,11 +11,12 @@ type Props = {
   category: string;
   price: string;
   isFree: boolean;
+  isBusinessManager: boolean;
 };
 
 type CartLine = { productId: string; quantity: number };
 
-export default function ProductDetailCopy({ productId, name, nameAr, description, descriptionAr, category, price, isFree }: Props) {
+export default function ProductDetailCopy({ productId, name, nameAr, description, descriptionAr, category, price, isFree, isBusinessManager }: Props) {
   const [lang, setLang] = useState<Lang>('en');
   const [added, setAdded] = useState(false);
   const [cartCount, setCartCount] = useState(0);
@@ -64,11 +65,11 @@ export default function ProductDetailCopy({ productId, name, nameAr, description
       <div className="product-detail-price" dir="ltr">{price}</div>
       <div className="product-detail-actions">
         <button className="button primary" type="button" onClick={addToCart}>
-          {isFree ? (ar ? 'احصل على النسخة المجانية' : 'Get free version') : added ? (ar ? 'أُضيف إلى السلة ✓' : 'Added to cart ✓') : (ar ? 'أضف إلى السلة' : 'Add to cart')}
+          {isFree ? (ar ? 'احصل على النسخة المجانية' : 'Get free version') : isBusinessManager ? (added ? (ar ? 'أُضيف ترخيص التطبيق إلى السلة ✓' : 'App license added ✓') : (ar ? 'شراء التطبيق' : 'Buy the web app')) : added ? (ar ? 'أُضيف إلى السلة ✓' : 'Added to cart ✓') : (ar ? 'أضف إلى السلة' : 'Add to cart')}
         </button>
         {cartCount > 0 && <a className="text-link" href="/checkout">{ar ? `إتمام الشراء · السلة (${cartCount})` : `Go to checkout · Cart (${cartCount})`} →</a>}
       </div>
-      <p className="product-detail-note">{isFree ? (ar ? 'منتج مجاني · يظهر رابط التنزيل مباشرة بعد إنشاء الطلب.' : 'Free product · Your download link appears immediately after the order is created.') : (ar ? 'منتج رقمي · يتم التسليم عبر الإنترنت بعد تأكيد الدفع.' : 'Digital product · Online delivery after payment confirmation.')}</p>
+      <p className="product-detail-note">{isFree ? (ar ? 'تجربة مجانية بملف Excel · يظهر رابط التنزيل مباشرة بعد إنشاء الطلب.' : 'Free Excel trial · Your download link appears immediately after the order is created.') : isBusinessManager ? (ar ? 'تطبيق ويب مدفوع بسعر لمرة واحدة · يُربط الترخيص بحساب HADAF بعد تأكيد الدفع.' : 'One-time web-app license · Access is linked to your HADAF account after payment confirmation.') : (ar ? 'منتج رقمي · يتم التسليم عبر الإنترنت بعد تأكيد الدفع.' : 'Digital product · Online delivery after payment confirmation.')}</p>
       <a className="text-link" href="/orders">{ar ? 'تتبع الطلب' : 'Track an order'} →</a>
     </div>
   );
