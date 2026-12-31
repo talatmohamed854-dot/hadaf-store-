@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import AuthForm from '@/components/AuthForm';
 import { Lang, readLang } from '@/lib/i18n';
-import { BUSINESS_MANAGER_PRODUCT_SLUG, FREE_WORKBOOK_PRODUCT_SLUG } from '@/lib/product-slugs';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 type Order = { publicRef: string; status: string; currency: string; totalCents: number; createdAt: string; items: { quantity: number; product: { name: string; nameAr: string; slug: string } }[] };
 type Link = { productName: string; url: string };
@@ -39,7 +39,7 @@ export default function AccountPage() {
         <h2>{s.orders}</h2>
         {error && <p role="alert" className="checkout-error">{error}</p>}
         {links && <div className="admin-links pay-box"><strong>{s.linksTitle}</strong>{links.map((l, i) => <p key={i}>{l.productName}<br/><code dir="ltr">{l.url}</code></p>)}</div>}
-        {orders.length === 0 ? <p>{s.none} <a href="/#products">{s.shop}</a></p> : <div className="checkout-lines">{orders.map(o => <div key={o.publicRef} className="account-order"><span><strong dir="ltr">{o.publicRef}</strong><br/><small>{o.items.map(i => `${lang === 'ar' ? i.product.nameAr : i.product.name} × ${i.quantity}`).join(' · ')}</small></span><span className="account-actions"><b>{(o.totalCents / 100).toFixed(2)} {o.currency}</b><small>{s.st[o.status] ?? o.status}</small>{o.status === 'PAID' && o.items.some(i => i.product.slug === BUSINESS_MANAGER_PRODUCT_SLUG) && <a className="admin-btn" href="/workspace">{s.openWorkspace}</a>}{o.status === 'PAID' && o.items.some(i => i.product.slug === FREE_WORKBOOK_PRODUCT_SLUG) && <button className="admin-btn" onClick={() => getLinks(o.publicRef)}>{s.links}</button>}{o.status === 'PENDING' && <a className="admin-btn" href="/orders">{s.track}</a>}</span></div>)}</div>}
+        {orders.length === 0 ? <p>{s.none} <a href="/#products">{s.shop}</a></p> : <div className="checkout-lines">{orders.map(o => <div key={o.publicRef} className="account-order"><span><strong dir="ltr">{o.publicRef}</strong><br/><small>{o.items.map(i => `${lang === 'ar' ? i.product.nameAr : i.product.name} × ${i.quantity}`).join(' · ')}</small></span><span className="account-actions"><b>{(o.totalCents / 100).toFixed(2)} {o.currency}</b><small>{s.st[o.status] ?? o.status}</small>{o.status === 'PAID' && o.items.some(i => i.product.slug === BUSINESS_MANAGER_PRODUCT_SLUG) && <a className="admin-btn" href="/workspace">{s.openWorkspace}</a>}{o.status === 'PAID' && o.items.some(i => i.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG) && <button className="admin-btn" onClick={() => getLinks(o.publicRef)}>{s.links}</button>}{o.status === 'PENDING' && <a className="admin-btn" href="/orders">{s.track}</a>}</span></div>)}</div>}
       </>}
     </div></main>;
 }
