@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './brand.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_STORE_URL || 'https://hadaf-store.onrender.com';
 export const metadata: Metadata = {
