@@ -2,6 +2,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import PaymentBox, { Payment } from '@/components/PaymentBox';
 import { Lang, readLang } from '@/lib/i18n';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 type Result = { publicRef: string; status: string; paymentProvider: string | null; currency: string; totalCents: number; createdAt: string; txId: boolean; items: { quantity: number; unitPriceCents: number; product: { name: string; nameAr: string; slug: string } }[] };
 type Link = { productName: string; url: string };
@@ -75,8 +76,8 @@ export default function OrderLookupPage() {
     {error && <p role="alert" className="lookup-error">{error}</p>}
     {result && <div className="lookup-result"><h2>{s.order} <span dir="ltr">{result.publicRef}</span></h2><p>{s.status}: <strong>{s.st[result.paymentProvider === 'FREE' ? 'FREE' : result.status] ?? result.status}</strong></p><p>{s.total}: <strong>{(result.totalCents / 100).toFixed(2)} {result.currency}</strong></p><ul>{result.items.map((i, n) => <li key={n}>{lang === 'ar' ? i.product.nameAr : i.product.name} × {i.quantity}</li>)}</ul><p className="lookup-small">{s.placed}: {new Date(result.createdAt).toLocaleString(lang === 'ar' ? 'ar' : 'en')}</p>
       {result.status === 'PAID' && <>
-        {result.items.some(i => i.product.slug === 'freelancer-business-manager') && <><p>{s.managerReady}</p><a className="button primary" href="/workspace">{s.openWorkspace}</a></>}
-        {result.items.some(i => i.product.slug !== 'freelancer-business-manager') && <>
+        {result.items.some(i => i.product.slug === BUSINESS_MANAGER_PRODUCT_SLUG) && <><p>{s.managerReady}</p><a className="button primary" href="/workspace">{s.openWorkspace}</a></>}
+        {result.items.some(i => i.product.slug !== BUSINESS_MANAGER_PRODUCT_SLUG) && <>
           <p>{result.paymentProvider === 'FREE' ? s.freeReady : s.paid}</p>
           {!links && <button className="button primary" disabled={linksBusy} onClick={() => getLinks(cur.current.ref || reference.trim(), cur.current.mail || email.trim().toLowerCase())}>{linksBusy ? s.gettingLinks : s.getLinks}</button>}
           {links && <div className="pay-box"><strong>{s.linksTitle}</strong>{links.map((l, i) => <p key={i}>{l.productName}<br/><code dir="ltr">{l.url}</code><br/><a className="admin-btn" style={{ display: 'inline-block', marginTop: 8, marginInlineEnd: 8 }} href={l.url}>{s.open}</a><button type="button" className="admin-btn" onClick={() => copy(l.url, i)}>{copied === i ? s.copied : s.copy}</button></p>)}</div>}
