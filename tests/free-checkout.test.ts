@@ -46,6 +46,7 @@ describe('free product checkout', () => {
     mocks.getDeliveryPolicy.mockResolvedValue({ days: 30, maxDownloads: 5 });
     mocks.db.product.findMany.mockResolvedValue([{
       id: 'prod-free',
+      slug: 'freelancer-business-manager-free',
       name: 'HADAF Free Edition',
       priceCents: 0,
       currency: 'USD',
@@ -94,7 +95,8 @@ describe('free product checkout', () => {
 
   it('rejects a malformed delivery key before creating an order', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
-      id: 'prod-free', name: 'HADAF Free Edition', priceCents: 0, currency: 'USD', fileKey: 'db:',
+      id: 'prod-free',
+      slug: 'freelancer-business-manager-free', name: 'HADAF Free Edition', priceCents: 0, currency: 'USD', fileKey: 'db:',
     }]);
 
     const response = await POST(request({
@@ -191,7 +193,7 @@ describe('free product checkout', () => {
 
   it('requires payment configuration for a paid order', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
-      id: 'prod-paid', name: 'HADAF Paid Edition', priceCents: 500, currency: 'USD', fileKey: 'db:file-free',
+      id: 'prod-paid', slug: 'freelancer-business-manager-free', name: 'HADAF Paid Edition', priceCents: 500, currency: 'USD', fileKey: 'db:file-free',
     }]);
 
     const response = await POST(request({
