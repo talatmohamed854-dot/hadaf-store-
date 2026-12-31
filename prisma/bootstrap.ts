@@ -176,15 +176,24 @@ async function main() {
     if (!existing) { await db.user.create({ data: { email, passwordHash: await bcrypt.hash(password, 12), role: 'ADMIN' } }); console.log(`Admin created: ${email}`); }
     else if (existing.role !== 'ADMIN') { await db.user.update({ where: { email }, data: { role: 'ADMIN' } }); console.log(`Admin role granted: ${email}`); }
   }
-  const slug = 'freelancer-business-manager';
-  if (!(await db.product.findUnique({ where: { slug } }))) {
+  // The paid web application is separate from both workbook products.
+  // Keep it inactive until product QA and launch approval are complete.
+  const appSlug = 'hadaf-business-manager';
+  if (!(await db.product.findUnique({ where: { slug: appSlug } }))) {
     await db.product.create({ data: {
-      slug, name: 'Freelancer Business Manager', nameAr: 'مدير أعمال المستقل',
-      description: 'A Google Sheets workspace for managing clients, projects, invoices, expenses and payment follow-ups. Includes a bilingual access and usage guide.',
-      descriptionAr: 'نموذج Google Sheets لإدارة العملاء والمشاريع والفواتير والمصروفات ومتابعة مواعيد التحصيل، مع صفحة وصول وتعليمات باللغتين.',
-      priceCents: 1200, currency: 'USD', category: 'Templates', featured: true, active: true, fileKey: null,
+      slug: appSlug,
+      name: 'HADAF Business Manager',
+      nameAr: 'HADAF Business Manager — منصة إدارة الأعمال',
+      description: 'A web-based business workspace for managing clients, projects, invoices, payments, expenses, reports and team access.',
+      descriptionAr: 'منصة ويب متكاملة لإدارة العملاء والمشاريع والفواتير والمدفوعات والمصروفات والتقارير وأعضاء الفريق.',
+      priceCents: 1499,
+      currency: 'USD',
+      category: 'Business Software',
+      featured: false,
+      active: false,
+      fileKey: null,
     } });
-    console.log('First product created without a delivery file; upload its private file before enabling sales.');
+    console.log('HADAF Business Manager web-app product created as inactive at USD 14.99.');
   }
 
   await importFreeGoogleSheetOnce();
