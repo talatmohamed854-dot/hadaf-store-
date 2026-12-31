@@ -35,6 +35,9 @@ const request = (method: string, body?: unknown) => new Request("http://localhos
   headers: { "content-type": "application/json" },
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
+function ensureResponse(response: Response | undefined): asserts response is Response {
+  if (!response) throw new Error("Expected route handler to return a response.");
+}
 
 describe("HADAF workspace team permissions and audit integrity", () => {
   beforeEach(() => {
@@ -70,6 +73,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ id: "member-membership", role: "MEMBER" });
 
     const response = await createInvitation(request("POST", { email: "invitee@example.test", role: "MEMBER" }), teamContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
@@ -79,6 +83,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ id: "admin-membership", role: "ADMIN" });
 
     const response = await createInvitation(request("POST", { email: "invitee@example.test", role: "ADMIN" }), teamContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.user.findUnique).not.toHaveBeenCalled();
@@ -87,6 +92,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
 
   it("creates an owner invitation and its audit event in one transaction", async () => {
     const response = await createInvitation(request("POST", { email: "Invitee@Example.test", role: "ADMIN" }), teamContext);
+    ensureResponse(response);
     const body = await response.json();
 
     expect(response.status).toBe(201);
@@ -110,6 +116,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
 
   it("lets an owner change a member role with an atomic audit event", async () => {
     const response = await updateMember(request("PATCH", { role: "ADMIN" }), memberContext);
+    ensureResponse(response);
     const body = await response.json();
 
     expect(response.status).toBe(200);
@@ -133,6 +140,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ id: "admin-membership", role: "ADMIN" });
 
     const response = await updateMember(request("PATCH", { role: "ADMIN" }), memberContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.tx.workspaceMember.update).not.toHaveBeenCalled();
@@ -144,6 +152,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findFirst.mockResolvedValue({ id: "member-1", userId: "other-admin", role: "ADMIN" });
 
     const response = await updateMember(request("PATCH", { role: "MEMBER" }), memberContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.tx.workspaceMember.update).not.toHaveBeenCalled();
@@ -153,6 +162,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findFirst.mockResolvedValue({ id: "owner-membership", userId: "owner-1", role: "OWNER" });
 
     const response = await updateMember(request("PATCH", { role: "MEMBER" }), memberContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.tx.workspaceMember.update).not.toHaveBeenCalled();
@@ -162,6 +172,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     mocks.db.workspaceMember.findUnique.mockResolvedValue({ id: "admin-membership", role: "ADMIN" });
 
     const response = await removeMember(request("DELETE"), memberContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(200);
     expect(mocks.db.$transaction).toHaveBeenCalledOnce();
@@ -181,6 +192,7 @@ describe("HADAF workspace team permissions and audit integrity", () => {
     });
 
     const response = await removeMember(request("DELETE"), memberContext);
+    ensureResponse(response);
 
     expect(response.status).toBe(403);
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
