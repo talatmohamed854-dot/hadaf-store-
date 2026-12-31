@@ -176,6 +176,26 @@ async function main() {
     if (!existing) { await db.user.create({ data: { email, passwordHash: await bcrypt.hash(password, 12), role: 'ADMIN' } }); console.log(`Admin created: ${email}`); }
     else if (existing.role !== 'ADMIN') { await db.user.update({ where: { email }, data: { role: 'ADMIN' } }); console.log(`Admin role granted: ${email}`); }
   }
+  // Create the free workbook catalogue row only when missing. New rows stay
+  // inactive until a private workbook is uploaded and verified in product admin.
+  const freeSlug = 'freelancer-business-manager-free';
+  if (!(await db.product.findUnique({ where: { slug: freeSlug } }))) {
+    await db.product.create({ data: {
+      slug: freeSlug,
+      name: 'HADAF Free Business Manager',
+      nameAr: 'مدير أعمال HADAF — النسخة المجانية',
+      description: 'A free Excel trial of the HADAF business-management workflow.',
+      descriptionAr: 'نسخة Excel مجانية لتجربة أساسيات إدارة الأعمال في HADAF.',
+      priceCents: 0,
+      currency: 'USD',
+      category: 'Free Trial',
+      featured: true,
+      active: false,
+      fileKey: null,
+    } });
+    console.log('HADAF free workbook trial created as inactive until its private file is verified.');
+  }
+
   // The paid web application is separate from both workbook products.
   // Keep it inactive until product QA and launch approval are complete.
   const appSlug = 'hadaf-business-manager';
