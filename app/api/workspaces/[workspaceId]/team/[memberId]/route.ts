@@ -36,9 +36,16 @@ export async function PATCH(request: Request, context: Context) {
   if (auth.membership.role !== "OWNER" && (target.role === "ADMIN" || parsed.data.role === "ADMIN")) {
     return NextResponse.json({ error: "تغيير أدوار المديرين متاح لمالك مساحة العمل فقط." }, { status: 403 });
   }
-  const updated = await db.workspaceMember.update({ where: { id: memberId }, data: { role: parsed.data.role }, include: { user: { select: { email: true } } } });
-  await db.workspaceAuditLog.create({
-    data: { workspaceId, actorUserId: auth.user.id, actorEmail: auth.user.email, action: "MEMBER_ROLE_CHANGED", targetType: "MEMBER", targetId: target.userId, details: { email: updated.user.email, from: target.role, to: updated.role } }
+  const updated = await db.$transaction(async tx => {
+    const changed = await tx.workspaceMember.update({
+      where: { id: memberId },
+      data: { role: parsed.data.role },
+      include: { user: { select: { email: true } } }
+    });
+    await tx.workspaceAuditLog.create({
+      data: { workspaceId, actorUserId: auth.user.id, actorEmail: auth.user.email, action: "MEMBER_ROLE_CHANGED", targetType: "MEMBER", targetId: target.userId, details: { email: changed.user.email, from: target.role, to: changed.role } }
+    });
+    return changed;
   });
   return NextResponse.json({ member: { id: updated.id, email: updated.user.email, role: updated.role } });
 }

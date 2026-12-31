@@ -62,13 +62,16 @@ export async function POST(request: Request, context: Context) {
   }
   const rawToken = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const invitation = await db.workspaceInvitation.upsert({
-    where: { workspaceId_email: { workspaceId, email } },
-    create: { workspaceId, email, role: parsed.data.role, tokenHash: hash(rawToken), expiresAt },
-    update: { role: parsed.data.role, tokenHash: hash(rawToken), expiresAt, acceptedAt: null }
-  });
-  await db.workspaceAuditLog.create({
-    data: { workspaceId, actorUserId: result.user.id, actorEmail: result.user.email, action: "INVITATION_CREATED", targetType: "INVITATION", targetId: invitation.id, details: { email, role: parsed.data.role } }
+  const invitation = await db.$transaction(async tx => {
+    const created = await tx.workspaceInvitation.upsert({
+      where: { workspaceId_email: { workspaceId, email } },
+      create: { workspaceId, email, role: parsed.data.role, tokenHash: hash(rawToken), expiresAt },
+      update: { role: parsed.data.role, tokenHash: hash(rawToken), expiresAt, acceptedAt: null }
+    });
+    await tx.workspaceAuditLog.create({
+      data: { workspaceId, actorUserId: result.user.id, actorEmail: result.user.email, action: "INVITATION_CREATED", targetType: "INVITATION", targetId: created.id, details: { email, role: parsed.data.role } }
+    });
+    return created;
   });
   return NextResponse.json({
     invitation: { id: invitation.id, email, role: invitation.role, expiresAt },
