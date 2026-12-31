@@ -8,7 +8,7 @@ import { getPaymentInstructions } from '@/lib/payment-config';
 import { getSessionUser } from '@/lib/auth';
 import { getDeliveryPolicy } from '@/lib/settings';
 import { sendDeliveryEmail, sendOrderCreatedEmail } from '@/lib/email';
-import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/business-manager-access';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 const checkoutSchema = z.object({ email: z.string().trim().email().max(254), items: z.array(z.object({ productId: z.string().min(1).max(100), quantity: z.number().int().min(1).max(10) })).min(1).max(30) });
 
