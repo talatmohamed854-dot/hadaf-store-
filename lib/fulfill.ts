@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
 import { getDeliveryPolicy } from '@/lib/settings';
-import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/business-manager-access';
+import { BUSINESS_MANAGER_PRODUCT_SLUG } from '@/lib/product-slugs';
 
 
 export type DeliveryLink = { productName: string; url: string };
