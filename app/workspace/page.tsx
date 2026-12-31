@@ -22,7 +22,11 @@ export default async function WorkspacePage() {
           <p className="workspace-eyebrow">LICENSE REQUIRED</p>
           <h1>مساحة العمل متاحة لمشتري HADAF Business Manager.</h1>
           <p>الملف المجاني تجربة مستقلة، ولا يمنح ترخيص استخدام منصة إدارة الأعمال. يلزم وجود طلب مدفوع ومؤكد للمنتج الأساسي.</p>
-          <div className="workspace-actions"><Link href="/">العودة إلى متجر HADAF</Link><Link href="/account">عرض حسابي</Link></div>
+          <div className="workspace-actions">
+            <Link href="/">العودة إلى متجر HADAF</Link>
+            <Link href="/account">عرض حسابي</Link>
+            {user.role === "ADMIN" && <Link href="/workspace/preview">معاينة لوحة العمل التجريبية</Link>}
+          </div>
         </section>
       </main>
     );
