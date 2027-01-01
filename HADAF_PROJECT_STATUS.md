@@ -1,9 +1,9 @@
 # HADAF — Project Status
 
-**Status snapshot:** 2027-01-01  
+**Status snapshot:** 2027-01-01 (post-merge checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Staging branch:** `hadaf-staging-security`  
-**Latest staging source commit:** `520e9956cdc392d4b16675a486f1f143726ae7e7`  
+**Latest staging source commit:** `92bb6557ec6356a1d640f933af0f87f524c48935`  
 **Staging service:** https://hadaf-staging-security.onrender.com  
 **Production boundary:** Production storefront, production database, production payment settings, and live orders were not changed in this work.
 
@@ -29,11 +29,16 @@ GitHub Actions workflow `.github/workflows/staging-smoke.yml` now executes stagi
 
 Earlier runs #1 and #2 also succeeded, with seven and nine HTTP checks respectively. The successful invalid-checkout and unknown-token checks are rejection tests only; they did not create orders or prove a successful customer checkout.
 
-PR #41 adds a combined free-checkout-to-private-download route test with mocked Prisma. Its full workspace validation run #180 (ID `53092800337`) completed successfully: Prisma validation, TypeScript, lint, unit tests, and production build all passed. PR #41 remains open/unmerged. The test is isolated; it does not create a staging order.
+PR #41 adds a combined free-checkout-to-private-download route test with mocked Prisma. Its full workspace validation run #180 (ID `53092800337`) completed successfully: Prisma validation, TypeScript, lint, unit tests, and production build all passed. PR #41 was squash-merged into `hadaf-staging-security` (merge commit `7bef5ba93d9c792808ec03d1197486f68cdbbe6f`). The test is isolated; it does not create a staging order.
 
-PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. Its latest run #185 (ID `53093586872`) completed successfully: the actual backup script created a compressed dump, a second empty PostgreSQL 16 database restored the full HADAF schema, and the synthetic `Product.fileKey` still resolved to the exact `StoredFile` bytes. The same run passed Prisma, schema introspection, additive migration compatibility, TypeScript, Lint, 84 unit tests across 19 files, and the production build. PR #42 remains open/unmerged.
+PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. Its latest run #185 (ID `53093586872`) completed successfully: the actual backup script created a compressed dump, a second empty PostgreSQL 16 database restored the full HADAF schema, and the synthetic `Product.fileKey` still resolved to the exact `StoredFile` bytes. The same run passed Prisma, schema introspection, additive migration compatibility, TypeScript, Lint, 84 unit tests across 19 files, and the production build. PR #42 was squash-merged into `hadaf-staging-security` (merge commit `92bb6557ec6356a1d640f933af0f87f524c48935`).
 
 ## 3. Completed staging work
+
+- PR #40: updated status/handoff and added the legacy delivery exposure and remediation report; squash-merged as `646867356be7a3b8bc6b02737b3256f282bcb8ea`.
+- PR #41: added the isolated free-workbook checkout-to-private-download route test; squash-merged as `7bef5ba93d9c792808ec03d1197486f68cdbbe6f`.
+- PR #42: added the real PostgreSQL 16 CI backup/restore test, including binary `StoredFile` pointer verification; squash-merged as `92bb6557ec6356a1d640f933af0f87f524c48935`.
+- All three merges were explicitly approved for the staging branch only. No production branch, production data or payments were changed.
 
 - PRs #31–#35: atomic workspace/client/audit operations and finance/team/invitation regression coverage; all merged, CI passed. PRs #31 and #33 were deployed to staging.
 - PR #36: added the staging-only HTTP smoke workflow; merged.
@@ -87,8 +92,8 @@ A valid end-to-end customer download has not yet been exercised in this stage. N
 
 ## 8. Next task
 
-1. Review PR #40 (status/history notes), PR #41 (free checkout-to-download regression test), and PR #42 (real disposable PostgreSQL backup/restore test). All three remain open and unmerged; do not imply their code/docs are on the staging branch yet.
-2. Before running scheduled backups, choose an owner-approved off-host backup destination and a retention/access policy. No backup artifact has been copied off-host and no schedule has been configured.
+1. PRs #40–#42 are now merged into `hadaf-staging-security`. Render AutoDeploy is disabled; the staging service has not been redeployed and still runs commit `99b1208864c9ad8f6a5199f5af0ce45d26df9e0b`.
+2. Before configuring scheduled backups, choose an owner-approved off-host destination and retention/access policy. No backup artifact has been copied off-host and no schedule has been configured.
 3. Complete any production private-file cutover only through a separately authorized process. Do not delete the legacy file from `main`, deploy PR #19, or rewrite Git history while the production product pointer is unknown.
 4. Obtain explicit approval before any force-push/history rewrite, after a verified repository mirror and coordinated collaborator plan exist.
 
