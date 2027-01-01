@@ -48,6 +48,9 @@ export async function POST(request: NextRequest) {
   const currency = products[0]?.currency ?? 'USD';
   if (products.some(p => p.currency !== currency)) return NextResponse.json({ error: 'Mixed currencies are not supported in one order' }, { status: 400 });
   if (products.some(p => !Number.isSafeInteger(p.priceCents) || p.priceCents < 0)) return NextResponse.json({ error: 'Invalid product price' }, { status: 400 });
+  if (products.some(p => p.slug === FREE_WORKBOOK_PRODUCT_SLUG && p.priceCents !== 0)) {
+    return NextResponse.json({ error: 'The HADAF free workbook must remain priced at zero.' }, { status: 409 });
+  }
   if (products.some(p => p.slug === BUSINESS_MANAGER_PRODUCT_SLUG && p.priceCents === 0)) {
     return NextResponse.json({ error: 'HADAF Business Manager must be configured as a paid product.' }, { status: 409 });
   }
