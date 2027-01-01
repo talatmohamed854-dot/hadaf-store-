@@ -58,7 +58,16 @@ The backup script now:
 - Cleans incomplete temporary artifacts and retains the existing 14-day local retention rule.
 - Reminds operators to copy backups off-host.
 
-The regression test uses a mocked `pg_dump` and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run.** The real PostgreSQL dump/restore test passed only against GitHub Actions' disposable PostgreSQL 16 service using synthetic data. No off-host copy, scheduled backup job, or restore drill against a real HADAF backup has been verified or configured.
+The regression test uses a mocked pg_dump and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run.** The real PostgreSQL dump/restore test passed only against GitHub Actions' disposable PostgreSQL 16 service using synthetic data.
+
+A staging-only off-host backup implementation is prepared on branch `backup/offsite-r2-staging-2027-01-01`:
+- `scripts/offsite-backup.sh` creates a PostgreSQL 18 custom-format dump, checks it with `pg_restore --list`, encrypts it with age, uploads to a private S3-compatible bucket, then downloads it and verifies SHA-256.
+- `.github/workflows/offsite-backup.yml` is manual-dispatch only and runs only on `hadaf-staging-security` after an explicit staging-only confirmation.
+- The workflow writes a daily object and a second monthly recovery point on the first UTC day of each month.
+- `scripts/test-offsite-backup.sh` mocks PostgreSQL, age and S3 to test upload, re-download and checksum handling without live credentials. It has been added to the workspace-validation CI workflow.
+- Documentation: `docs/OFFSITE_BACKUP.md`. Recommended lifecycle retention is 35 days for daily objects and 400 days for monthly objects.
+
+This is implementation code only. No Cloudflare bucket has been created, no GitHub secrets/variables have been added, and no real HADAF database has been uploaded. The workflow cannot run until those owner-controlled setup steps are complete. It is not scheduled: GitHub scheduled workflows run only from the default branch, so enabling automation requires a separate, explicitly reviewed default-branch change. No production database or Render service has been touched.
 
 ## 5. Delivery security status
 
@@ -93,7 +102,7 @@ A valid end-to-end customer download has not yet been exercised in this stage. N
 ## 8. Next task
 
 1. PRs #40–#42 are now merged into `hadaf-staging-security`. Render AutoDeploy is disabled; the staging service has not been redeployed and still runs commit `99b1208864c9ad8f6a5199f5af0ce45d26df9e0b`.
-2. Before configuring scheduled backups, choose an owner-approved off-host destination and retention/access policy. No backup artifact has been copied off-host and no schedule has been configured.
+2. Review PR for branch `backup/offsite-r2-staging-2027-01-01`. Before running it, create a private R2 bucket, create a bucket-scoped Object Read & Write token, add the documented GitHub secrets/variables, and keep the age private identity offline. Run one manual staging backup and complete a separate restore drill. No backup artifact has been copied off-host and no schedule has been configured.
 3. Complete any production private-file cutover only through a separately authorized process. Do not delete the legacy file from `main`, deploy PR #19, or rewrite Git history while the production product pointer is unknown.
 4. Obtain explicit approval before any force-push/history rewrite, after a verified repository mirror and coordinated collaborator plan exist.
 
