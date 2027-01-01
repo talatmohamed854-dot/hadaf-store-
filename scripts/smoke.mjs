@@ -5,6 +5,18 @@ async function check(name, fn) { try { await fn(); console.log('PASS', name); } 
 const ok = (c, m) => { if (!c) throw new Error(m); };
 await check('health is ok', async () => { const r = await fetch(`${base}/api/health`); ok(r.status === 200, `status ${r.status}`); });
 await check('products list loads', async () => { const r = await fetch(`${base}/api/products`); const d = await r.json(); ok(r.ok && Array.isArray(d.products) && d.products.length > 0, 'no products'); });
+if (process.env.EXPECT_STAGING_CATALOG === '1') {
+  await check('staging catalog keeps Excel trial free and paid SKUs hidden', async () => {
+    const r = await fetch(`${base}/api/products`);
+    const d = await r.json();
+    ok(r.ok && Array.isArray(d.products), 'catalog request failed');
+    const free = d.products.find(p => p.slug === 'freelancer-business-manager-free');
+    ok(Boolean(free), 'free Excel trial is missing from the active catalog');
+    ok(free.priceCents === 0, `free Excel trial price is ${free.priceCents}, expected 0`);
+    ok(!d.products.some(p => p.slug === 'hadaf-business-manager'), 'paid web app is visible before launch approval');
+    ok(!d.products.some(p => p.slug === 'freelancer-business-manager'), 'legacy workbook is visible for purchase');
+  });
+}
 await check('security headers present', async () => { const r = await fetch(base); ok(r.headers.get('x-content-type-options') === 'nosniff', 'missing nosniff'); ok(r.headers.get('x-frame-options') === 'DENY', 'missing X-Frame-Options'); });
 await check('admin API rejects anonymous', async () => { const r = await fetch(`${base}/api/admin/orders`); ok(r.status === 401, `status ${r.status}`); });
 await check('checkout rejects invalid body', async () => { const r = await fetch(`${base}/api/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); ok(r.status === 400 || r.status === 503, `status ${r.status}`); });
