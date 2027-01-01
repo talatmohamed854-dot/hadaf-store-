@@ -32,7 +32,6 @@ const workspaceIds: string[] = [];
 const userIds: string[] = [];
 let owner: { id: string; email: string };
 let collaborator: { id: string; email: string };
-let foreignWorkspaceId = "";
 
 const jsonRequest = (body: unknown, method = "POST") =>
   new Request("http://localhost/api/test", {
@@ -140,7 +139,6 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
         members: { create: { userId: collaborator.id, role: "OWNER" } },
       },
     });
-    foreignWorkspaceId = foreignWorkspace.id;
     workspaceIds.push(foreignWorkspace.id);
 
     const foreignClient = await db.workspaceClient.create({
