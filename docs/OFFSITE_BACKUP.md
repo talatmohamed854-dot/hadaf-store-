@@ -4,7 +4,7 @@
 
 This backup target is the owner's existing Google Drive account. The workflow is restricted to the **hadaf-staging-security** branch and requires a manual dispatch plus an explicit staging-only confirmation. It never selects or reads the production database, changes Render, or alters payment/order data.
 
-The job runs PostgreSQL 18 client tools, matching the current staging Neon PostgreSQL major version. It creates a custom-format PostgreSQL dump, validates the archive with pg_restore, encrypts it with age before leaving the ephemeral runner, uploads the encrypted file to a private folder named **HADAF Backups** in Google Drive, and verifies the remote file size and MD5 checksum using Drive metadata.
+The job runs PostgreSQL 18 client tools, matching the current staging Neon PostgreSQL major version. Before connecting, the script fails closed unless the database name and Neon endpoint exactly match the approved staging target: hadaf_staging at ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech. If that endpoint is replaced, update and review the guard before running backups. It creates a custom-format PostgreSQL dump, validates the archive with pg_restore, encrypts it with age before leaving the ephemeral runner, uploads the encrypted file to a private folder named **HADAF Backups** in Google Drive, and verifies the remote file size and MD5 checksum using Drive metadata. The upload session URL is checked against Google's Drive upload host before the OAuth bearer token is sent.
 
 The app requests only the non-sensitive **drive.file** OAuth scope. That scope is limited to files created by this app; it does not grant general access to the account's other Drive documents. The folder and backup objects are created by the same app and remain private unless the owner changes sharing settings.
 
@@ -40,7 +40,7 @@ The GitHub repository is public. **Never put OAuth credentials, refresh tokens, 
    - Enter the OAuth Client ID when prompted. Enter the Client Secret at the hidden prompt; it is not echoed and is not saved by the helper.
    - Open the authorization URL printed by the helper in the same device's browser, then authorize HADAF Backup.
    - The helper listens only on 127.0.0.1 and prints the refresh token once in the terminal. Copy it directly into the GitHub Actions Secret named HADAF_GOOGLE_REFRESH_TOKEN. Do not send it to ChatGPT or write it into a file in the repository.
-   - The helper requests only drive.file and access_type=offline. Keep the refresh token private.
+   - The helper requests only drive.file and access_type=offline, disables inherited-scope expansion, and rejects a token response unless the granted scope is exactly drive.file. Keep the refresh token private.
 6. Generate an age identity on a trusted device kept separately from GitHub:
    - Run: age-keygen -o hadaf-backup-identity.txt.
    - Obtain its public recipient using: age-keygen -y hadaf-backup-identity.txt.
@@ -63,7 +63,7 @@ The manual workflow is .github/workflows/offsite-backup.yml. It runs only when d
 - A daily object named HADAF-Staging-Daily-YYYY-MM-DD-HHMMSS.dump.age.
 - On the first UTC day of a month, one monthly object named HADAF-Staging-Monthly-YYYY-MM.dump.age. Re-running in the same month does not create a duplicate monthly point.
 
-The script creates the HADAF Backups folder automatically. It uses a resumable Drive upload, then reads the uploaded object's metadata and compares its size and MD5 checksum to the local encrypted artifact.
+The script creates the HADAF Backups folder automatically. It accepts upload sessions only from https://www.googleapis.com (the local HTTP mock is allowed only when the API base is explicitly loopback for tests). It uses a resumable Drive upload, then reads the uploaded object's metadata and compares its size and MD5 checksum to the local encrypted artifact.
 
 ## Retention
 
