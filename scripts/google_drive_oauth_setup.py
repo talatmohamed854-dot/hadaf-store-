@@ -6,8 +6,9 @@ The refresh token is printed once to this terminal and is never written to disk.
 """
 from __future__ import annotations
 
+import getpass
+import html
 import json
-import os
 import secrets
 import time
 import urllib.error
@@ -29,7 +30,7 @@ class CallbackHandler(BaseHTTPRequestHandler):
         body = (
             "<!doctype html><html><meta charset='utf-8'>"
             "<title>HADAF Google Drive authorization</title>"
-            f"<body style='font-family:sans-serif;padding:2rem'><h2>{message}</h2>"
+            f"<body style='font-family:sans-serif;padding:2rem'><h2>{html.escape(message)}</h2>"
             "<p>You may return to the terminal.</p></body></html>"
         ).encode("utf-8")
         self.send_response(status)
@@ -99,10 +100,10 @@ class CallbackHandler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    client_id = os.environ.get("GDRIVE_CLIENT_ID", "").strip()
-    client_secret = os.environ.get("GDRIVE_CLIENT_SECRET", "").strip()
+    client_id = input("Google OAuth Client ID: ").strip()
+    client_secret = getpass.getpass("Google OAuth Client Secret (input is hidden): ").strip()
     if not client_id or not client_secret:
-        print("Set GDRIVE_CLIENT_ID and GDRIVE_CLIENT_SECRET locally before running this helper.")
+        print("Both OAuth client values are required.")
         return 2
 
     server = HTTPServer(("127.0.0.1", 0), CallbackHandler)
