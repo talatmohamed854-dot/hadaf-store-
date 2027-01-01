@@ -6,6 +6,8 @@ on:
       - hadaf-staging-security
     paths:
       - "scripts/smoke.mjs"
+      - "scripts/backup.sh"
+      - "scripts/test-backup.sh"
       - ".github/workflows/staging-smoke.yml"
       - "app/**"
       - "lib/**"
@@ -32,6 +34,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify backup script failure handling without live credentials
+        run: sh scripts/test-backup.sh
       - name: Wait for staging health endpoint
         env:
           BASE_URL: https://hadaf-staging-security.onrender.com
