@@ -54,6 +54,7 @@
 - [PR #40 — status/handoff/history review](https://github.com/talatmohamed854-dot/hadaf-store-/pull/40)
 - [PR #41 — free checkout-to-download test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/41)
 - [PR #42 — PostgreSQL backup restore test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/42)
+- [PR #43 — encrypted staging off-host backup](https://github.com/talatmohamed854-dot/hadaf-store-/pull/43)
 - [PR #37 — staging legacy file removal](https://github.com/talatmohamed854-dot/hadaf-store-/pull/37)
 - [PR #39 — backup integrity hardening](https://github.com/talatmohamed854-dot/hadaf-store-/pull/39)
 - [PR #41 validation run](https://github.com/talatmohamed854-dot/hadaf-store-/actions/runs/53092800337)
