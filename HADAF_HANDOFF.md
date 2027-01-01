@@ -31,7 +31,7 @@
 ## Backup boundaries
 
 - The actual restore test ran in GitHub Actions against a disposable PostgreSQL 16 database and synthetic rows only.
-- No real staging/production database backup or restore was run. PR #43 prepares a staging-only manual Google Drive workflow on branch `backup/offsite-r2-staging-2027-01-01`; it is not merged or configured, no OAuth secrets exist, and no real database backup was uploaded. It uses only the non-sensitive drive.file scope, encrypts a PostgreSQL 18 dump with age, and verifies remote size and MD5.
+- No real staging/production database backup or restore was run. PR #43 prepares a staging-only manual Google Drive workflow on branch `backup/offsite-r2-staging-2027-01-01`; it is not merged or configured, no OAuth secrets exist, and no real database backup was uploaded. It uses only the non-sensitive drive.file scope, rejects any database URL that does not exactly match the approved staging database and Neon endpoint, encrypts a PostgreSQL 18 dump with age, validates Google's upload-session host, and verifies remote size and MD5.
 - Do not declare production backup readiness based on CI. A real backup/restore drill and off-host storage remain separate operational tasks.
 
 ## Boundaries
