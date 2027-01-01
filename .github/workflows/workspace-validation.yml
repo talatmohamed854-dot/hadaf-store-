@@ -79,7 +79,16 @@ jobs:
           PGPORT: 5432
           PGUSER: hadaf_ci
           PGPASSWORD: hadaf_ci
-        run: sh scripts/test-backup-restore.sh
+        run: |
+          docker run --rm --network host \
+            -e "DATABASE_URL=$DATABASE_URL" \
+            -e PGHOST=127.0.0.1 \
+            -e PGPORT=5432 \
+            -e PGUSER=hadaf_ci \
+            -e PGPASSWORD=hadaf_ci \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            postgres:16 sh scripts/test-backup-restore.sh
 
       - name: Verify database schema is reachable
         run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
