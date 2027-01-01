@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """One-time local OAuth consent helper for HADAF Google Drive backups.
 
-Run locally on the same device as the browser.
-Client values are prompted locally; the refresh token is printed once and never written to disk.
+Run locally on the same device as the browser. Uses the installed-app PKCE flow;
+desktop clients are public clients, so no client secret is requested or stored.
+The refresh token is printed once and never written to disk.
 """
 from __future__ import annotations
 
-import getpass
+import base64
+import hashlib
 import html
 import json
 import secrets
@@ -20,6 +22,54 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 SCOPE = "https://www.googleapis.com/auth/drive.file"
+
+
+def create_pkce_pair() -> tuple[str, str]:
+    """Return a high-entropy PKCE verifier and its S256 challenge."""
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode("ascii")).digest()
+    ).rstrip(b"=").decode("ascii")
+    return verifier, challenge
+
+
+def build_authorization_url(
+    client_id: str, redirect_uri: str, oauth_state: str, code_challenge: str
+) -> str:
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": SCOPE,
+        "access_type": "offline",
+        "prompt": "consent",
+        "state": oauth_state,
+        "include_granted_scopes": "false",
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
+    }
+    return AUTH_URL + "?" + urllib.parse.urlencode(params)
+
+
+def exchange_authorization_code(
+    code: str, client_id: str, redirect_uri: str, code_verifier: str
+) -> dict:
+    """Exchange the callback code using PKCE; client_secret is optional for desktop apps."""
+    form = urllib.parse.urlencode({
+        "code": code,
+        "client_id": client_id,
+        "code_verifier": code_verifier,
+        "redirect_uri": redirect_uri,
+        "grant_type": "authorization_code",
+    }).encode("ascii")
+    request = urllib.request.Request(
+        TOKEN_URL,
+        data=form,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read().decode("utf-8"))
 
 
 class CallbackHandler(BaseHTTPRequestHandler):
@@ -60,22 +110,13 @@ class CallbackHandler(BaseHTTPRequestHandler):
             self.respond(400, "No authorization code was returned.")
             return
 
-        form = urllib.parse.urlencode({
-            "code": code,
-            "client_id": self.server.client_id,
-            "client_secret": self.server.client_secret,
-            "redirect_uri": self.server.redirect_uri,
-            "grant_type": "authorization_code",
-        }).encode("ascii")
-        request = urllib.request.Request(
-            TOKEN_URL,
-            data=form,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                token_data = json.loads(response.read().decode("utf-8"))
+            token_data = exchange_authorization_code(
+                code,
+                self.server.client_id,
+                self.server.redirect_uri,
+                self.server.code_verifier,
+            )
             refresh_token = token_data.get("refresh_token")
             if not refresh_token:
                 self.server.oauth_error = (
@@ -102,34 +143,27 @@ class CallbackHandler(BaseHTTPRequestHandler):
 
 def main() -> int:
     client_id = input("Google OAuth Client ID: ").strip()
-    client_secret = getpass.getpass("Google OAuth Client Secret (input is hidden): ").strip()
-    if not client_id or not client_secret:
-        print("Both OAuth client values are required.")
+    if not client_id:
+        print("A Google OAuth Client ID is required.")
         return 2
 
+    code_verifier, code_challenge = create_pkce_pair()
     server = HTTPServer(("127.0.0.1", 0), CallbackHandler)
     server.timeout = 1
     server.client_id = client_id
-    server.client_secret = client_secret
+    server.code_verifier = code_verifier
     server.oauth_state = secrets.token_urlsafe(24)
     server.redirect_uri = f"http://127.0.0.1:{server.server_port}"
 
-    params = {
-        "client_id": client_id,
-        "redirect_uri": server.redirect_uri,
-        "response_type": "code",
-        "scope": SCOPE,
-        "access_type": "offline",
-        "prompt": "consent",
-        "state": server.oauth_state,
-        "include_granted_scopes": "false",
-    }
-    authorization_url = AUTH_URL + "?" + urllib.parse.urlencode(params)
-    print("1. Open this URL in your browser and authorize HADAF Backup:")
+    authorization_url = build_authorization_url(
+        client_id, server.redirect_uri, server.oauth_state, code_challenge
+    )
+    print("1. Open this URL in the same device's browser and authorize HADAF Backup:")
     print(authorization_url)
     print()
     print("2. Keep this terminal open. Google will redirect to this device's local callback.")
-    print("3. The refresh token will be printed here once. Do not send it in chat or commit it.")
+    print("3. The refresh token will be printed here once. Do not send it in chat or write it to the repository.")
+    print("4. This Desktop app uses PKCE; no Client Secret is required.")
     deadline = time.monotonic() + 600
 
     try:
