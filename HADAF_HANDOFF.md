@@ -31,7 +31,7 @@
 ## Backup boundaries
 
 - The actual restore test ran in GitHub Actions against a disposable PostgreSQL 16 database and synthetic rows only.
-- No real staging/production database backup or restore was run. No off-host copy, scheduled backup job, or external retention policy is configured.
+- No real staging/production database backup or restore was run. PR #43 prepares a staging-only manual Google Drive workflow on branch `backup/offsite-r2-staging-2027-01-01`; it is not merged or configured, no OAuth secrets exist, and no real database backup was uploaded. It uses only the non-sensitive drive.file scope, rejects any database URL that does not exactly match the approved staging database and Neon endpoint, encrypts a PostgreSQL 18 dump with age, validates Google's upload-session host, and verifies remote size and MD5.
 - Do not declare production backup readiness based on CI. A real backup/restore drill and off-host storage remain separate operational tasks.
 
 ## Boundaries
@@ -44,15 +44,17 @@
 ## Next action
 
 1. PRs #40–#42 are merged to `hadaf-staging-security`; do not merge them again. Render AutoDeploy remains off, so the service still runs its previously deployed commit.
-2. Choose an approved off-host backup destination and retention/access policy before configuring a scheduled backup job.
+2. Review PR #43 for Google Drive backup. Complete the documented OAuth consent/client/refresh-token setup with only drive.file scope; keep the app out of Testing status for unattended use because Testing refresh tokens expire after seven days. Add the GitHub Actions secrets, generate an age identity offline, then manually run one staging backup and complete a restore drill. The script retains 35 days of daily and 400 days of monthly objects in its app-owned folder.
 3. Keep the main-branch delivery file in place until production's actual file pointer is verified and migrated.
 4. Treat Git history rewrite as a separate owner-approved operation.
+5. The backup workflow is manual-dispatch only. GitHub schedule events run from the default branch, so automated scheduling needs a separate explicitly approved default-branch PR.
 
 ## Links
 
 - [PR #40 — status/handoff/history review](https://github.com/talatmohamed854-dot/hadaf-store-/pull/40)
 - [PR #41 — free checkout-to-download test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/41)
 - [PR #42 — PostgreSQL backup restore test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/42)
+- [PR #43 — encrypted staging off-host backup](https://github.com/talatmohamed854-dot/hadaf-store-/pull/43)
 - [PR #37 — staging legacy file removal](https://github.com/talatmohamed854-dot/hadaf-store-/pull/37)
 - [PR #39 — backup integrity hardening](https://github.com/talatmohamed854-dot/hadaf-store-/pull/39)
 - [PR #41 validation run](https://github.com/talatmohamed854-dot/hadaf-store-/actions/runs/53092800337)

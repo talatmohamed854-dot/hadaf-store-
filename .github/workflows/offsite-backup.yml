@@ -1,0 +1,43 @@
+name: Staging encrypted Google Drive database backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging_only:
+        description: "Confirm this run targets the HADAF staging database only"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hadaf-staging-google-drive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypt and verify staging backup in Google Drive
+    if: github.ref == 'refs/heads/hadaf-staging-security' && inputs.confirm_staging_only == true
+    runs-on: ubuntu-latest
+    container:
+      image: postgres:18-bookworm
+    timeout-minutes: 25
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+      - name: Install age encryption and Python runtime
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends age python3 ca-certificates
+          rm -rf /var/lib/apt/lists/*
+      - name: Create encrypted backup and verify the Drive object
+        env:
+          DATABASE_URL: ${{ secrets.HADAF_STAGING_DATABASE_URL }}
+          PGSSLMODE: require
+          AGE_RECIPIENT: ${{ vars.HADAF_BACKUP_AGE_RECIPIENT }}
+          GDRIVE_CLIENT_ID: ${{ secrets.HADAF_GOOGLE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.HADAF_GOOGLE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.HADAF_GOOGLE_REFRESH_TOKEN }}
+        run: python3 scripts/google_drive_backup.py
