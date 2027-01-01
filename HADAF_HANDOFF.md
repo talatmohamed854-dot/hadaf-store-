@@ -1,22 +1,22 @@
 # HADAF — Session Handoff
 
-**Updated:** 2027-01-01  
+**Updated:** 2027-01-01 (post-merge checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Staging branch:** `hadaf-staging-security`  
-**Latest staging source head:** `520e9956cdc392d4b16675a486f1f143726ae7e7`  
+**Latest staging source head:** `92bb6557ec6356a1d640f933af0f87f524c48935`  
 **Staging URL:** https://hadaf-staging-security.onrender.com
 
 ## Verified
 
 - PRs #31–#39 are merged to the staging branch. Latest staging HTTP smoke run #3 (`53092517422`) passed all nine HTTP checks and three isolated backup failure/verification checks.
-- PR #41's free-workbook checkout-to-download test passed validation run #180 (`53092800337`): 20 test files, 85 tests, TypeScript, Lint and production build all succeeded. PR #41 remains open/unmerged.
+- PR #41's free-workbook checkout-to-download test passed validation run #180 (`53092800337`): 20 test files, 85 tests, TypeScript, Lint and production build all succeeded. PR #41 was squash-merged into `hadaf-staging-security` (merge commit `7bef5ba93d9c792808ec03d1197486f68cdbbe6f`).
 - PR #42's actual PostgreSQL backup/restore test passed validation run #185 (`53093586872`):
   - Real gzip PostgreSQL backup produced by `scripts/backup.sh`.
   - Restored the full schema into a second, empty PostgreSQL 16 database.
   - Confirmed the synthetic Product file pointer still resolves to the exact StoredFile binary bytes.
   - Prisma validation/schema generation, schema apply/introspection, additive migration compatibility, TypeScript, Lint, 19 test files/84 tests, and production build all passed.
 - Both new tests use CI-only synthetic data. They do not create staging orders, connect to Neon, or access production.
-- PR #40 contains the updated status/handoff and legacy exposure report. PRs #40–#42 are open/unmerged and not deployed.
+- PR #40, #41 and #42 were squash-merged into `hadaf-staging-security` on 2027-01-01. Merge commits: #40 `646867356be7a3b8bc6b02737b3256f282bcb8ea`; #41 `7bef5ba93d9c792808ec03d1197486f68cdbbe6f`; #42 `92bb6557ec6356a1d640f933af0f87f524c48935`. Their changes are on the staging source branch but have not been deployed to Render.
 
 ## Legacy asset review
 
@@ -43,8 +43,8 @@
 
 ## Next action
 
-1. Review open PR #40, #41 and #42. They have passed the validations described above but are not merged.
-2. Choose an approved off-host backup destination and policy before configuring a scheduled backup job.
+1. PRs #40–#42 are merged to `hadaf-staging-security`; do not merge them again. Render AutoDeploy remains off, so the service still runs its previously deployed commit.
+2. Choose an approved off-host backup destination and retention/access policy before configuring a scheduled backup job.
 3. Keep the main-branch delivery file in place until production's actual file pointer is verified and migrated.
 4. Treat Git history rewrite as a separate owner-approved operation.
 
