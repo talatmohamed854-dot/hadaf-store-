@@ -3,6 +3,7 @@ name: Workspace integration validation
 on:
   push:
     branches:
+      - hadaf-staging-security
       - integration/freelancer-business-manager
       - main
       - feature/business-manager-entitlement-2026-12-30
@@ -47,6 +48,7 @@ jobs:
       DATABASE_URL: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
       DATABASE_URL_UNPOOLED: postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci?schema=public
       AUTH_SECRET: ci-only-secret-value-at-least-32-characters-long
+      CI_WORKSPACE_DB_TEST: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,7 +118,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
+      - name: Unit and PostgreSQL integration tests
         run: npm test
 
       - name: Production build
