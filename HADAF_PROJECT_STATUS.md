@@ -31,7 +31,7 @@ Earlier runs #1 and #2 also succeeded, with seven and nine HTTP checks respectiv
 
 PR #41 adds a combined free-checkout-to-private-download route test with mocked Prisma. Its full workspace validation run #180 (ID `53092800337`) completed successfully: Prisma validation, TypeScript, lint, unit tests, and production build all passed. PR #41 remains open/unmerged. The test is isolated; it does not create a staging order.
 
-PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. Its latest run #182 (ID `53093586872`) completed successfully: the actual backup script created a compressed dump, a second empty PostgreSQL 16 database restored the full HADAF schema, and the synthetic `Product.fileKey` still resolved to the exact `StoredFile` bytes. The same run passed Prisma, schema introspection, additive migration compatibility, TypeScript, Lint, 84 unit tests across 19 files, and the production build. PR #42 remains open/unmerged.
+PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. Its latest run #185 (ID `53093586872`) completed successfully: the actual backup script created a compressed dump, a second empty PostgreSQL 16 database restored the full HADAF schema, and the synthetic `Product.fileKey` still resolved to the exact `StoredFile` bytes. The same run passed Prisma, schema introspection, additive migration compatibility, TypeScript, Lint, 84 unit tests across 19 files, and the production build. PR #42 remains open/unmerged.
 
 ## 3. Completed staging work
 
