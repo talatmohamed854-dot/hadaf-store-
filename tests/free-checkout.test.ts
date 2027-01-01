@@ -214,8 +214,9 @@ describe('free product checkout', () => {
   });
 
   it('requires payment configuration for a paid order', async () => {
+    mocks.getSessionUser.mockResolvedValue({ id: 'user-manager', email: 'manager@example.com', role: 'CUSTOMER' });
     mocks.db.product.findMany.mockResolvedValue([{
-      id: 'prod-paid', slug: 'freelancer-business-manager-free', name: 'HADAF Paid Edition', priceCents: 500, currency: 'USD', fileKey: 'db:file-free',
+      id: 'prod-paid', slug: 'hadaf-business-manager', name: 'HADAF Business Manager', priceCents: 1499, currency: 'USD', fileKey: null,
     }]);
 
     const response = await POST(request({
