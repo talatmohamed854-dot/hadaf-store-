@@ -51,7 +51,7 @@ test -s "$WORK_DIR/archive-list.txt"
 # Encrypt before the database dump leaves the ephemeral runner.
 age --encrypt --recipient "$AGE_RECIPIENT" --output "$ENCRYPTED_FILE" "$DUMP_FILE"
 test -s "$ENCRYPTED_FILE"
-sha256sum "$ENCRYPTED_FILE" | awk '{print $1}' > "$CHECKSUM_FILE"
+sha256sum "$ENCRYPTED_FILE" | awk -v name="$(basename "$ENCRYPTED_FILE")" '{print $1 "  " name}' > "$CHECKSUM_FILE"
 
 verify_uploaded_object() {
   object_key="$1"
