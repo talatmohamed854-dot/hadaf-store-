@@ -5,4 +5,5 @@ export function readLang(): Lang {
 }
 export function saveLang(lang: Lang) {
   try { localStorage.setItem('hadaf-lang', lang); } catch { /* ignore */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('hadaf-language-change'));
 }

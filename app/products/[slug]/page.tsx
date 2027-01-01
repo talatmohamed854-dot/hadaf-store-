@@ -41,6 +41,13 @@ export default async function ProductDetailPage({ params }: Props) {
         '/images/products/freelancer-business-manager/hadaf-brand-logo.png',
       ]
     : product.imageUrl ? [product.imageUrl] : [];
+  const galleryAlt = [
+    { ar: 'نظرة عامة على مدير أعمال المستقل من هدف', en: 'HADAF Freelancer Business Manager overview' },
+    { ar: 'مخطط سير العمل داخل المنتج', en: 'Product workflow overview' },
+    { ar: 'التصميم الترويجي العربي للمنتج', en: 'Arabic product feature preview' },
+    { ar: 'معاينة لوحة التحكم والتقارير', en: 'Dashboard and reports preview' },
+    { ar: 'شعار علامة هدف', en: 'HADAF brand logo' },
+  ];
 
   return (
     <main className="product-detail-page">
@@ -50,7 +57,7 @@ export default async function ProductDetailPage({ params }: Props) {
       </header>
       <section className="product-detail-layout wrap">
         <div className="product-detail-media">
-          {gallery.length ? <ProductDetailGallery images={gallery} productName={product.name} /> : <div className="product-detail-placeholder">HADAF</div>}
+          {gallery.length ? <ProductDetailGallery images={gallery} productName={product.name} imageAlt={product.slug === 'freelancer-business-manager' ? galleryAlt : [{ ar: product.nameAr || product.name, en: product.name }]} /> : <div className="product-detail-placeholder">HADAF</div>}
         </div>
         <div className="product-detail-copy">
           {product.featured && <span className="product-tag">FEATURED PRODUCT</span>}
