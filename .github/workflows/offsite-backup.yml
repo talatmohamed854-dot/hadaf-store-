@@ -1,0 +1,52 @@
+name: Staging off-host encrypted database backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging_only:
+        description: "Confirm this run targets the HADAF staging database only"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hadaf-staging-offsite-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypt and verify staging backup in Cloudflare R2
+    if: github.ref == 'refs/heads/hadaf-staging-security' && inputs.confirm_staging_only == true
+    runs-on: ubuntu-latest
+    container:
+      image: postgres:18-bookworm
+    timeout-minutes: 20
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+
+      - name: Install encryption and S3 client
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends age awscli ca-certificates
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Create encrypted backup and verify remote bytes
+        env:
+          DATABASE_URL: ${{ secrets.HADAF_STAGING_DATABASE_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HADAF_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HADAF_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_S3_ADDRESSING_STYLE: path
+          AWS_EC2_METADATA_DISABLED: "true"
+          R2_ACCOUNT_ID: ${{ vars.HADAF_R2_ACCOUNT_ID }}
+          S3_BUCKET: ${{ vars.HADAF_R2_BUCKET }}
+          AGE_RECIPIENT: ${{ vars.HADAF_BACKUP_AGE_RECIPIENT }}
+        run: |
+          test -n "$R2_ACCOUNT_ID"
+          S3_ENDPOINT="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          export S3_ENDPOINT
+          sh scripts/offsite-backup.sh
