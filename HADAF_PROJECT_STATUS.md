@@ -66,6 +66,7 @@ A staging-only off-host backup implementation is prepared on branch `backup/offs
 - `.github/workflows/offsite-backup.yml` is manual-dispatch only and runs only on `hadaf-staging-security` after an explicit staging-only confirmation.
 - The workflow creates a daily backup and one monthly recovery point on the first UTC day of each month. It prunes only its own daily objects older than 35 days and monthly objects older than 400 days.
 - `scripts/test_google_drive_backup.py` tests OAuth refresh, folder creation, resumable upload, and remote checksum verification against a local HTTP mock; it has been added to workspace-validation CI.
+- `scripts/google_drive_oauth_setup.py` runs the one-time loopback OAuth authorization locally; it prints the refresh token to the local terminal only and never stores it.
 - Documentation: `docs/OFFSITE_BACKUP.md`.
 
 Google's Standard Tier for Drive APIs is free within its published quotas, and personal Google Accounts include up to 15 GB shared across Drive, Gmail and Photos. This does not add a paid storage plan or Scaled API Tier. The account's remaining shared quota must be checked before activation. An OAuth app in External Testing issues refresh tokens that expire after 7 days; unattended backup requires a suitable Production publishing/consent setup. See the setup guide before creating credentials.
