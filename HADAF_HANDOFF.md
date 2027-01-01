@@ -31,7 +31,7 @@
 ## Backup boundaries
 
 - The actual restore test ran in GitHub Actions against a disposable PostgreSQL 16 database and synthetic rows only.
-- No real staging/production database backup or restore was run. No off-host copy, scheduled backup job, or external retention policy is configured.
+- No real staging/production database backup or restore was run. A staging-only manual R2 workflow is drafted on branch `backup/offsite-r2-staging-2027-01-01`; it is not yet merged or configured, no R2 bucket/secrets exist, and no real database backup was uploaded. It encrypts a PostgreSQL 18 dump with age and verifies the re-downloaded object by SHA-256.
 - Do not declare production backup readiness based on CI. A real backup/restore drill and off-host storage remain separate operational tasks.
 
 ## Boundaries
@@ -44,9 +44,10 @@
 ## Next action
 
 1. PRs #40–#42 are merged to `hadaf-staging-security`; do not merge them again. Render AutoDeploy remains off, so the service still runs its previously deployed commit.
-2. Choose an approved off-host backup destination and retention/access policy before configuring a scheduled backup job.
+2. Review the staging-only off-host backup PR. Create a private R2 bucket, add the exact GitHub secrets/variables in `docs/OFFSITE_BACKUP.md`, generate an age identity offline, then manually run one staging backup and complete a restore drill. Recommended R2 lifecycle: staging/daily/ 35 days; staging/monthly/ 400 days.
 3. Keep the main-branch delivery file in place until production's actual file pointer is verified and migrated.
 4. Treat Git history rewrite as a separate owner-approved operation.
+5. The backup workflow is manual-dispatch only. GitHub schedule events run from the default branch, so automated scheduling needs a separate explicitly approved default-branch PR.
 
 ## Links
 
