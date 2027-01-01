@@ -51,7 +51,6 @@ def verify_staging_target(database_url: str) -> None:
 def get_access_token() -> str:
     form = urllib.parse.urlencode({
         "client_id": required_env("GDRIVE_CLIENT_ID"),
-        "client_secret": required_env("GDRIVE_CLIENT_SECRET"),
         "refresh_token": required_env("GDRIVE_REFRESH_TOKEN"),
         "grant_type": "refresh_token",
     }).encode("ascii")
