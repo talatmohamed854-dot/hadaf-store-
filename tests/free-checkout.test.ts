@@ -191,9 +191,32 @@ describe('free product checkout', () => {
     expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
   });
 
-  it('requires payment configuration for a paid order', async () => {
+  it('rejects checkout if the free workbook has been assigned a non-zero price', async () => {
     mocks.db.product.findMany.mockResolvedValue([{
-      id: 'prod-paid', slug: 'freelancer-business-manager-free', name: 'HADAF Paid Edition', priceCents: 500, currency: 'USD', fileKey: 'db:file-free',
+      id: 'prod-free',
+      slug: 'freelancer-business-manager-free',
+      name: 'HADAF Free Edition',
+      priceCents: 500,
+      currency: 'USD',
+      fileKey: 'db:file-free',
+    }]);
+
+    const response = await POST(request({
+      email: 'customer@example.com',
+      items: [{ productId: 'prod-free', quantity: 1 }],
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.error).toMatch(/must remain priced at zero/i);
+    expect(mocks.db.order.create).not.toHaveBeenCalled();
+    expect(mocks.getPaymentInstructions).not.toHaveBeenCalled();
+  });
+
+  it('requires payment configuration for a paid order', async () => {
+    mocks.getSessionUser.mockResolvedValue({ id: 'user-manager', email: 'manager@example.com', role: 'CUSTOMER' });
+    mocks.db.product.findMany.mockResolvedValue([{
+      id: 'prod-paid', slug: 'hadaf-business-manager', name: 'HADAF Business Manager', priceCents: 1499, currency: 'USD', fileKey: null,
     }]);
 
     const response = await POST(request({
