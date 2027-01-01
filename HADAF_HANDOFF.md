@@ -24,15 +24,11 @@
 - Do not delete duplicate `StoredFile` records without a verified reference/retention analysis and approval.
 - A successful paid-order download has not been tested. Do not call the store launch-ready.
 
-## Next task — staging free workbook fulfillment
+## Next task — isolated free-workbook fulfillment test
 
-Run a controlled staging-only test of the active zero-price SKU:
-1. Confirm the precise test path is limited to `freelancer-business-manager-free`, USD 0.
-2. Make the test record identifiable as QA; do not use a paid SKU or create payment data.
-3. Verify free checkout, token delivery, download response and customer order lookup/reissue. Exercise expiry and download-limit behavior without touching unrelated records.
-4. Record exactly what passed and any data left behind. Do not clean up until the test records are uniquely identified and a safe deletion plan is clear.
+Add a combined route-level regression test for the active zero-price SKU using mocked Prisma or a disposable test database. The live free checkout route creates an order whose status is `PAID` with provider `FREE`, then creates a download token. Do not call that route against the shared staging database unless the owner explicitly approves a QA order.
 
-Then review off-host backup/restore readiness and prepare a separate Git-history remediation plan. Keep all work on staging unless the owner explicitly authorizes another target.
+The isolated test should verify free checkout response, stored token hash, successful private-file download, token expiry, and download-limit/atomic-counter rejection. Keep all test records in the isolated test environment. Then review off-host backup/restore readiness and plan Git-history remediation separately.
 
 ## Evidence links
 
