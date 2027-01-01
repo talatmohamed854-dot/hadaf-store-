@@ -73,6 +73,14 @@ jobs:
       - name: Apply schema to disposable PostgreSQL
         run: psql "postgresql://hadaf_ci:hadaf_ci@127.0.0.1:5432/hadaf_ci" -v ON_ERROR_STOP=1 -f /tmp/hadaf-schema.sql
 
+      - name: Verify real backup and restore in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: hadaf_ci
+          PGPASSWORD: hadaf_ci
+        run: sh scripts/test-backup-restore.sh
+
       - name: Verify database schema is reachable
         run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
 
