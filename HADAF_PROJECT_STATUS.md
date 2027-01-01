@@ -29,6 +29,10 @@ GitHub Actions workflow `.github/workflows/staging-smoke.yml` now executes stagi
 
 Earlier runs #1 and #2 also succeeded, with seven and nine HTTP checks respectively. The successful invalid-checkout and unknown-token checks are rejection tests only; they did not create orders or prove a successful customer checkout.
 
+PR #41 adds a combined free-checkout-to-private-download route test with mocked Prisma. Its full workspace validation run #180 (ID `53092800337`) completed successfully: Prisma validation, TypeScript, lint, unit tests, and production build all passed. PR #41 remains open/unmerged. The test is isolated; it does not create a staging order.
+
+PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. It creates a synthetic `StoredFile` binary fixture and product pointer, runs the actual backup script, restores to a second temporary database, and verifies that the `Product.fileKey` still resolves to the same bytes. Its workflow run `53093279717` was still in progress at the last check; no restore result is claimed yet. PR #42 remains open/unmerged.
+
 ## 3. Completed staging work
 
 - PRs #31–#35: atomic workspace/client/audit operations and finance/team/invitation regression coverage; all merged, CI passed. PRs #31 and #33 were deployed to staging.
@@ -49,7 +53,7 @@ The backup script now:
 - Cleans incomplete temporary artifacts and retains the existing 14-day local retention rule.
 - Reminds operators to copy backups off-host.
 
-The regression test uses a mocked `pg_dump` and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run. No restore test, off-host copy, or scheduled backup job has been verified or configured.**
+The regression test uses a mocked `pg_dump` and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run.** The new real PostgreSQL dump/restore test is executing only against a disposable CI database; its result is pending. No off-host copy, scheduled backup job, or real restore drill has been verified or configured.
 
 ## 5. Delivery security status
 
@@ -61,7 +65,7 @@ Source review confirmed:
 - Public media reads only `StoredFile(kind="image")`; product files are not served from that route.
 - The checkout guard validates DB-backed file references before creating an order.
 
-The current staging tree no longer contains the old private delivery HTML, and no current product row points to that path. **The file remains in Git history, forks, clones, and caches unless separately remediated. No Git-history rewrite has been performed.** Do not treat current-tree deletion as history sanitization or as revocation of any external document access.
+The current staging tree no longer contains the old private delivery HTML, and no current staging product row points to that path. The separate metadata review found that the same path remains in the current `main` tree of this public repository. GitHub path history identifies its original addition in commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb` on 2026-12-07. Main's seed still points the historical workbook SKU at the legacy filename, and the main download route still supports filesystem fallback. The production database's current product pointer is unknown, so deleting the file from `main` before a verified private-file cutover could break downloads. **The file also remains in Git history, forks, clones, and caches unless separately remediated. No Git-history rewrite has been performed.** See `docs/SECURITY_HISTORY_REMEDIATION.md` for evidence and the safe sequence. Do not treat staging deletion as history sanitization or as revocation of the external document destination.
 
 A valid end-to-end customer download has not yet been exercised in this stage. No paid test order was created, no order was marked paid, and no real payment was made. The free checkout/download flow, token expiry, max-download behavior, and a successful paid-order delivery flow remain separate validation tasks. Do not create or alter paid orders.
 
@@ -83,5 +87,8 @@ A valid end-to-end customer download has not yet been exercised in this stage. N
 
 ## 8. Next task
 
-Add a combined route-level free-fulfillment regression test using mocked Prisma or a disposable test database. The live free-checkout route creates an order with status `PAID` and provider `FREE`, then creates a download token; therefore do not call it against the shared staging database unless the owner explicitly approves a QA order. Verify checkout response/token creation and download authorization as one isolated flow, including expiry and download-limit rejection. Preserve test-only data inside the test environment.
+1. Complete PR #42's disposable PostgreSQL backup/restore run and inspect the step logs. Do not claim backup readiness until the real dump is restored and the synthetic private-file bytes and product pointer match.
+2. Keep PR #41 and PR #42 as reviewable staging-only PRs; do not imply they are merged or deployed.
+3. Complete the production private-file cutover only through a separately authorized process. Do not delete the legacy file from `main`, deploy PR #19, or rewrite Git history while the production product pointer is unknown.
+4. Obtain explicit approval before any force-push/history rewrite, after a verified repository mirror and coordinated collaborator plan exist.
 
