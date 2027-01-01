@@ -50,7 +50,8 @@ jobs:
             sleep 10
           done
           test "$ready" = "1"
-      - name: Run read-only and rejection smoke checks
+      - name: Run read-only, catalog and rejection smoke checks
         env:
           BASE_URL: https://hadaf-staging-security.onrender.com
+          EXPECT_STAGING_CATALOG: "1"
         run: node scripts/smoke.mjs
