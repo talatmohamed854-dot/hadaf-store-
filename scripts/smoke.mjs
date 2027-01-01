@@ -9,5 +9,7 @@ await check('security headers present', async () => { const r = await fetch(base
 await check('admin API rejects anonymous', async () => { const r = await fetch(`${base}/api/admin/orders`); ok(r.status === 401, `status ${r.status}`); });
 await check('checkout rejects invalid body', async () => { const r = await fetch(`${base}/api/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); ok(r.status === 400 || r.status === 503, `status ${r.status}`); });
 await check('webhook rejects unsigned call', async () => { const r = await fetch(`${base}/api/payments/webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); ok([400, 401, 503].includes(r.status), `status ${r.status}`); });
+await check('download endpoint rejects unknown token', async () => { const r = await fetch(`${base}/api/download/${'A'.repeat(43)}`); ok(r.status === 410, `status ${r.status}`); });
+await check('public media endpoint rejects unknown id', async () => { const r = await fetch(`${base}/api/media/abcdefghij`); ok(r.status === 404, `status ${r.status}`); });
 await check('robots and sitemap served', async () => { for (const p of ['/robots.txt', '/sitemap.xml']) { const r = await fetch(base + p); ok(r.ok, `${p} ${r.status}`); } });
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed'); process.exit(failed ? 1 : 0);
