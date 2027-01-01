@@ -59,6 +59,13 @@ const memberContext = (workspaceId: string, memberId: string) => ({
 
 describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
   beforeAll(async () => {
+    const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+    const databaseName = databaseUrl.pathname.replace(/^\\//, "");
+    if (databaseUrl.hostname !== "127.0.0.1" || databaseName !== "hadaf_ci") {
+      throw new Error(
+        "Refusing workspace integration tests: DATABASE_URL must target the disposable local hadaf_ci database.",
+      );
+    }
     await db.$connect();
     const suffix = randomUUID();
 
