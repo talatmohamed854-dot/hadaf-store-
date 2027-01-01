@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/upload/drive/v3/files"):
             STATE["pending"] = json.loads(body.decode())
             self.send_response(200)
-            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/upload/session/test")
+            self.send_header("Location", self.server.upload_location)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
@@ -104,6 +104,7 @@ def make_executable(path: Path, body: str):
 def main():
     server = HTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
+    server.upload_location = f"http://127.0.0.1:{server.server_port}/upload/session/test"
     thread.start()
     try:
         with tempfile.TemporaryDirectory(prefix="hadaf-drive-test-") as temp:
@@ -140,7 +141,7 @@ cat "$input" >> "$out"
             env = os.environ.copy()
             env.update({
                 "PATH": f"{bin_dir}:{env.get('PATH', '')}",
-                "DATABASE_URL": "postgresql://staging.invalid/hadaf?schema=public",
+                "DATABASE_URL": "postgresql://mock:mock@ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech/hadaf_staging?schema=public",
                 "AGE_RECIPIENT": "age1testrecipient",
                 "GDRIVE_CLIENT_ID": "test-client-id",
                 "GDRIVE_CLIENT_SECRET": "test-client-secret",
@@ -171,6 +172,30 @@ cat "$input" >> "$out"
             print(run.stdout, end="")
             print("PASS: Google Drive OAuth refresh, folder creation, resumable upload and remote MD5 verification")
             print("PASS: daily and monthly recovery point creation")
+
+            bad_db_env = env.copy()
+            bad_db_env["DATABASE_URL"] = "postgresql://mock:mock@wrong-endpoint.invalid/hadaf_staging"
+            bad_db = subprocess.run(
+                ["python3", str(script)], env=bad_db_env, text=True,
+                capture_output=True, timeout=30,
+            )
+            if bad_db.returncode == 0 or "approved HADAF staging" not in (bad_db.stdout + bad_db.stderr):
+                raise SystemExit("FAIL: backup accepted a non-staging database endpoint")
+            print("PASS: non-staging database endpoint is rejected before OAuth or database access")
+
+            server.upload_location = "https://attacker.invalid/upload/session"
+            existing_count = len(STATE["files"])
+            bad_upload = subprocess.run(
+                ["python3", str(script)], env=env, text=True,
+                capture_output=True, timeout=30,
+            )
+            if (
+                bad_upload.returncode == 0
+                or "untrusted upload session URL" not in (bad_upload.stdout + bad_upload.stderr)
+                or len(STATE["files"]) != existing_count
+            ):
+                raise SystemExit("FAIL: backup did not reject an untrusted upload session URL")
+            print("PASS: untrusted upload session URLs are rejected before sending OAuth credentials")
     finally:
         server.shutdown()
         thread.join(timeout=5)
