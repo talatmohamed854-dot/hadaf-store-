@@ -90,8 +90,10 @@ jobs:
             -w /workspace \
             postgres:16 sh scripts/test-backup-restore.sh
 
-      - name: Verify encrypted off-host upload flow with a mocked S3 endpoint
-        run: sh scripts/test-offsite-backup.sh
+      - name: Verify encrypted Google Drive backup integration with a local mock
+        run: |
+          python3 -m py_compile scripts/google_drive_backup.py scripts/test_google_drive_backup.py
+          python3 scripts/test_google_drive_backup.py
 
       - name: Verify database schema is reachable
         run: npx prisma db pull --print > /tmp/hadaf-introspected-schema.prisma
