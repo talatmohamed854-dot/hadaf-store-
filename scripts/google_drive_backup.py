@@ -144,7 +144,6 @@ def upload_resumable(token: str, folder_id: str, path: Path, remote_name: str) -
     target = urllib.parse.urlunsplit(("", "", parsed.path, parsed.query, ""))
     try:
         connection.putrequest("PUT", target)
-        connection.putheader("Host", parsed.netloc)
         connection.putheader("Authorization", f"Bearer {token}")
         connection.putheader("Content-Type", MIME_BINARY)
         connection.putheader("Content-Length", str(size))
