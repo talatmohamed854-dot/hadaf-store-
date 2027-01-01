@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 import { IMAGE_URL_RE } from '@/lib/validators';
+import { FREE_WORKBOOK_PRODUCT_SLUG } from '@/lib/product-slugs';
 const productSchema = z.object({
   slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/),
   name: z.string().trim().min(2).max(160), nameAr: z.string().trim().min(2).max(160),
@@ -20,6 +21,9 @@ export async function POST(request: NextRequest) {
   const denied = await requireAdmin(request); if (denied) return denied;
   const parsed = productSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid product data', details: parsed.error.flatten() }, { status: 400 });
+  if (parsed.data.slug === FREE_WORKBOOK_PRODUCT_SLUG && parsed.data.priceCents !== 0) {
+    return NextResponse.json({ error: 'The HADAF free workbook must remain priced at zero.' }, { status: 409 });
+  }
   try {
     const product = await db.product.create({ data: parsed.data });
     return NextResponse.json({ product }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
