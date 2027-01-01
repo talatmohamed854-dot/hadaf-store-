@@ -31,7 +31,7 @@
 ## Backup boundaries
 
 - The actual restore test ran in GitHub Actions against a disposable PostgreSQL 16 database and synthetic rows only.
-- No real staging/production database backup or restore was run. A staging-only manual R2 workflow is drafted on branch `backup/offsite-r2-staging-2027-01-01`; it is not yet merged or configured, no R2 bucket/secrets exist, and no real database backup was uploaded. It encrypts a PostgreSQL 18 dump with age and verifies the re-downloaded object by SHA-256.
+- No real staging/production database backup or restore was run. PR #43 prepares a staging-only manual Google Drive workflow on branch `backup/offsite-r2-staging-2027-01-01`; it is not merged or configured, no OAuth secrets exist, and no real database backup was uploaded. It uses only the non-sensitive drive.file scope, encrypts a PostgreSQL 18 dump with age, and verifies remote size and MD5.
 - Do not declare production backup readiness based on CI. A real backup/restore drill and off-host storage remain separate operational tasks.
 
 ## Boundaries
@@ -44,7 +44,7 @@
 ## Next action
 
 1. PRs #40–#42 are merged to `hadaf-staging-security`; do not merge them again. Render AutoDeploy remains off, so the service still runs its previously deployed commit.
-2. Review the staging-only off-host backup PR. Create a private R2 bucket, add the exact GitHub secrets/variables in `docs/OFFSITE_BACKUP.md`, generate an age identity offline, then manually run one staging backup and complete a restore drill. Recommended R2 lifecycle: staging/daily/ 35 days; staging/monthly/ 400 days.
+2. Review PR #43 for Google Drive backup. Complete the documented OAuth consent/client/refresh-token setup with only drive.file scope; keep the app out of Testing status for unattended use because Testing refresh tokens expire after seven days. Add the GitHub Actions secrets, generate an age identity offline, then manually run one staging backup and complete a restore drill. The script retains 35 days of daily and 400 days of monthly objects in its app-owned folder.
 3. Keep the main-branch delivery file in place until production's actual file pointer is verified and migrated.
 4. Treat Git history rewrite as a separate owner-approved operation.
 5. The backup workflow is manual-dispatch only. GitHub schedule events run from the default branch, so automated scheduling needs a separate explicitly approved default-branch PR.
