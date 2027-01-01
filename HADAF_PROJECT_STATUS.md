@@ -66,6 +66,7 @@ A staging-only off-host backup implementation is prepared on branch `backup/offs
 - The workflow writes a daily object and a second monthly recovery point on the first UTC day of each month.
 - `scripts/test-offsite-backup.sh` mocks PostgreSQL, age and S3 to test upload, re-download and checksum handling without live credentials. It has been added to the workspace-validation CI workflow.
 - Documentation: `docs/OFFSITE_BACKUP.md`. Recommended lifecycle retention is 35 days for daily objects and 400 days for monthly objects.
+- Review: [PR #43](https://github.com/talatmohamed854-dot/hadaf-store-/pull/43). The workflow explicitly requires PostgreSQL TLS (`PGSSLMODE=require`).
 
 This is implementation code only. No Cloudflare bucket has been created, no GitHub secrets/variables have been added, and no real HADAF database has been uploaded. The workflow cannot run until those owner-controlled setup steps are complete. It is not scheduled: GitHub scheduled workflows run only from the default branch, so enabling automation requires a separate, explicitly reviewed default-branch change. No production database or Render service has been touched.
 
