@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One-time local OAuth consent helper for HADAF Google Drive backups.
 
-Run locally with GDRIVE_CLIENT_ID and GDRIVE_CLIENT_SECRET in the environment.
-The refresh token is printed once to this terminal and is never written to disk.
+Run locally on the same device as the browser.
+Client values are prompted locally; the refresh token is printed once and never written to disk.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class CallbackHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         query = urllib.parse.parse_qs(parsed.query)
-        if parsed.path != "/oauth2callback":
+        if parsed.path not in ("", "/"):
             self.respond(404, "Unexpected callback path.")
             return
         if query.get("state", [""])[0] != self.server.oauth_state:
@@ -111,7 +111,7 @@ def main() -> int:
     server.client_id = client_id
     server.client_secret = client_secret
     server.oauth_state = secrets.token_urlsafe(24)
-    server.redirect_uri = f"http://127.0.0.1:{server.server_port}/oauth2callback"
+    server.redirect_uri = f"http://127.0.0.1:{server.server_port}"
 
     params = {
         "client_id": client_id,
