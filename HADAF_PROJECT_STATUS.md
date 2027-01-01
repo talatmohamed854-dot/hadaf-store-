@@ -3,7 +3,7 @@
 **Status snapshot:** 2027-01-01 (post-merge checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Staging branch:** `hadaf-staging-security`  
-**Latest staging source commit:** `92bb6557ec6356a1d640f933af0f87f524c48935`  
+**Latest staging feature merge commit:** `92bb6557ec6356a1d640f933af0f87f524c48935`  
 **Staging service:** https://hadaf-staging-security.onrender.com  
 **Production boundary:** Production storefront, production database, production payment settings, and live orders were not changed in this work.
 
