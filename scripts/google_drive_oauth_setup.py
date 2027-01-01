@@ -84,8 +84,9 @@ class CallbackHandler(BaseHTTPRequestHandler):
                 )
                 self.respond(400, "No refresh token was returned. Check the terminal.")
                 return
-            if SCOPE not in token_data.get("scope", SCOPE):
-                self.server.oauth_error = "The granted OAuth scope does not include drive.file."
+            granted_scopes = token_data.get("scope", "").split()
+            if granted_scopes != [SCOPE]:
+                self.server.oauth_error = "Google did not grant only the requested drive.file scope."
                 self.respond(400, "The requested Drive permission was not granted.")
                 return
             self.server.refresh_token = refresh_token
@@ -121,7 +122,7 @@ def main() -> int:
         "access_type": "offline",
         "prompt": "consent",
         "state": server.oauth_state,
-        "include_granted_scopes": "true",
+        "include_granted_scopes": "false",
     }
     authorization_url = AUTH_URL + "?" + urllib.parse.urlencode(params)
     print("1. Open this URL in your browser and authorize HADAF Backup:")
