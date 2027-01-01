@@ -10,7 +10,7 @@
 
 - PRs #31–#39 are merged to the staging branch. Latest staging HTTP smoke run #3 (`53092517422`) passed all nine HTTP checks and three isolated backup failure/verification checks.
 - PR #41's free-workbook checkout-to-download test passed validation run #180 (`53092800337`): 20 test files, 85 tests, TypeScript, Lint and production build all succeeded. PR #41 remains open/unmerged.
-- PR #42's actual PostgreSQL backup/restore test passed validation run #182 (`53093586872`):
+- PR #42's actual PostgreSQL backup/restore test passed validation run #185 (`53093586872`):
   - Real gzip PostgreSQL backup produced by `scripts/backup.sh`.
   - Restored the full schema into a second, empty PostgreSQL 16 database.
   - Confirmed the synthetic Product file pointer still resolves to the exact StoredFile binary bytes.
