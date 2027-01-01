@@ -83,5 +83,5 @@ A valid end-to-end customer download has not yet been exercised in this stage. N
 
 ## 8. Next task
 
-Perform a staging-only free-workbook checkout and download verification using the active zero-price SKU, while recording the test order as clearly identified QA data and avoiding any paid order or payment mutation. Then test free-order lookup/reissue and the token expiry/download-limit behavior in an isolated manner. Before cleanup, preserve evidence and confirm the QA records are distinguishable; do not delete or modify unrelated staging records.
+Add a combined route-level free-fulfillment regression test using mocked Prisma or a disposable test database. The live free-checkout route creates an order with status `PAID` and provider `FREE`, then creates a download token; therefore do not call it against the shared staging database unless the owner explicitly approves a QA order. Verify checkout response/token creation and download authorization as one isolated flow, including expiry and download-limit rejection. Preserve test-only data inside the test environment.
 
