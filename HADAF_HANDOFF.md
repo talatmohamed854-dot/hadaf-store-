@@ -3,7 +3,7 @@
 **Updated:** 2027-01-01 (post-merge checkpoint)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Staging branch:** `hadaf-staging-security`  
-**Latest staging source head:** `92bb6557ec6356a1d640f933af0f87f524c48935`  
+**Latest staging feature merge:** `92bb6557ec6356a1d640f933af0f87f524c48935` (followed by two documentation checkpoint commits)  
 **Staging URL:** https://hadaf-staging-security.onrender.com
 
 ## Verified
