@@ -1,9 +1,9 @@
 # HADAF — Project Status
 
-**Status snapshot:** 2026-12-27  
+**Status snapshot:** 2026-12-27 (security review update)  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
 **Default branch reviewed:** `main`  
-**Latest observed main commit:** `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7` — “Sync document language with storefront language toggle” (2026-12-22).  
+**Latest observed main commit:** `723515bb9167bde6a946426ac08e5214b3ba2047` — merged documentation-only PR #17 (2026-12-27).  
 **Evidence limitation:** This snapshot was assembled from GitHub repository files, commit/PR metadata, and documentation. No local checkout or production runtime was available for this installation. Uncommitted local changes, deployed database state, live payment configuration, and actual production behavior are therefore **not verified**.
 
 ## 1. Project purpose
@@ -56,26 +56,26 @@ These items must not be called production-verified until tested against the rele
 - `docs/LAUNCH_CHECKLIST.md` leaves provider integration, admin hardening, storage, backups, monitoring, load testing, and release checks unchecked.
 - `docs/REMAINING_STEPS_AR.md` contains an older owner-action list and says a full local build/test run is required; reconcile it with newer README changes rather than following it blindly.
 - Some documentation is inconsistent about admin authentication and delivery implementation. Inspect the actual current code before changing or asserting those behaviors.
-- No root `CLAUDE.md`, `AGENTS.md`, or existing HADAF master/status/handoff protocol files were found in the reviewed main tree. A new `CLAUDE.md` pointer is added with this protocol installation.
+- The original main snapshot lacked root `CLAUDE.md` and HADAF master/status/handoff files; these were installed by PR #17, which is now merged into main.
 - No production deployment, live payment provider, live database, or live customer order was tested in this status snapshot.
 
 ## 6. Open pull requests observed on 2026-12-27
 
-All are open; none was merged as part of protocol installation.
+Current states were rechecked after the protocol installation; see the corrected PR entries below.
 
 | PR | Topic | State / key note |
 |---|---|---|
-| #16 | Product detail gallery accessibility and bilingual descriptions | Draft; created on a separate branch during the prior session. CI checks were observed running; not verified here as passed. |
-| #8 | Blue motion storefront design | Open, not mergeable at last inspection; visual/browser validation and CI pending. |
-| #14 | Navy storefront theme/navigation | Draft; branch reported 35 commits behind main. |
+| #16 | Product detail gallery accessibility and bilingual descriptions | Draft; separate workstream; validation pending. |
+| #8 | Blue motion storefront design | Open; visual/browser validation and CI pending. |
+| #14 | Navy storefront theme/navigation | Draft; review branch freshness before proceeding. |
 | #15 | CI workflow addition | Draft; review for overlap with existing CodeQL/workspace validation workflows. |
-| #3 | Remove exposed digital product file | Draft; deleting current-tree copy does not remove Git history exposure. Coordinate a verified backup/history remediation and private delivery migration. |
-| #5 | Keep product delivery keys stable during bootstrap | Open; upload/verify genuine private product asset before relying on the migration. |
+| #3 | Remove exposed digital product file | Draft; deleting current-tree copy does not remove Git history exposure. Coordinate verified backup/history remediation and private delivery migration. |
+| #5 | Keep product delivery keys stable during bootstrap | Open; superseded in part by PR #19; review before any merge. |
 | #6 | Backup integrity | Open; requires staging validation. |
-| #7 | Validate private delivery files before checkout | Open; production was not exercised. |
+| #7 | Validate private delivery files before checkout | Open; fail-closed implementation is in PR #19; staging validation remains. |
 | #9–#13 | Dependabot dependency/action updates | Open; review compatibility and CI before merging. |
 
-Do not merge or close these PRs without owner approval. Re-check current PR state before acting; this table is a dated snapshot.
+PR #17 was merged after explicit owner authorization; PR #18 was closed as superseded by PR #19. Re-check current PR state before acting; this table is a dated snapshot.
 
 ## 7. Verified tasks during protocol installation
 
@@ -84,6 +84,7 @@ Do not merge or close these PRs without owner approval. Re-check current PR stat
 - Read README, API notes, launch checklist, remaining-steps guide, deployment guide, Freelancer Manager integration plan, package scripts, and .gitignore.
 - Reviewed recent main commits and selected open PR metadata.
 - Created a dedicated documentation branch: `docs/hadaf-master-operating-system-2026-12-27`.
+- Merged documentation PR #17 into `main` after its CodeQL and workspace validation checks completed successfully.
 - Added this protocol, status, handoff, and a root Claude instruction pointer on that branch.
 - No storefront, business logic, payment code, database schema, product assets, production settings, or live data were changed by protocol installation.
 - No test/build command was run: this was a GitHub documentation-only operation and no local runtime/dependency environment was available. File persistence was verified by reading the updated files back from GitHub.
@@ -116,6 +117,98 @@ PR #16 contains earlier work on product-detail gallery accessibility, bilingual 
 13. Validate performance and staged load targets; do not claim a concurrency target without load-test evidence.
 14. Finish legal/support content, email deliverability, SEO, and launch operations.
 
-## 10. Exact next task
+## 10. Next task
 
-**Next task: perform a focused security and delivery-path review of the current `main` implementation for the Freelancer Business Manager asset and download fulfillment.** Start with the product seed/bootstrap file, Prisma product/file/download models, authenticated admin upload route, and download route. Determine whether the deployed intended path uses `db:<StoredFile id>`, a local private file key, or another supported storage mode. Do not open or expose the private asset contents. Do not alter production records, rewrite Git history, or merge PRs. Update this status and handoff with code-level evidence before proposing remediation.
+The focused security review is complete. The immediate next task is to review the final CI results for PR #19, then arrange a private replacement upload and staging end-to-end delivery test before removing the legacy tracked asset or planning any history rewrite.
+
+
+## 11. Focused private-delivery security review — 2026-12-27
+
+**Reviewed on current `main` commit:** `0f0959e32ae703cf9e7a865d0f9f7adf80ac72f7`.
+
+### Confirmed implementation facts
+- `Product.fileKey` is the delivery pointer. The download handler supports both `db:<StoredFile id>` and a private filesystem path rooted at `PRIVATE_FILES_DIR` (default `private-files`).
+- The admin upload route requires `requireAdmin`; uploaded product files are stored as `StoredFile(kind="file")` and return a `db:<id>` key. The public media route selects only `kind="image"`.
+- Download requests hash the presented token, require a matching token whose order is `PAID`, enforce expiry and download count, resolve only a `kind="file"` database record for DB keys, and atomically increment the token count before returning the file.
+- The current seed points the product at a legacy filesystem filename. More importantly, `prisma/seed.ts` previously included `fileKey` in its upsert update data, so a later seed could overwrite a newly uploaded `db:<id>` key. The current bootstrap also created a new product with the legacy filename.
+- Checkout previously checked only that `fileKey` was non-empty. A stale or missing `db:<id>` could therefore accept an order that would later fail at download time.
+- The legacy private delivery file is tracked in the public repository tree. Git history shows it was introduced in commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb` on 2026-12-07. Its content was not opened for this review. Removing it from the current tree alone will not erase historical copies.
+
+### Changes prepared on the security branch
+- Tracked in [PR #19](https://github.com/talatmohamed854-dot/hadaf-store-/pull/19), based directly on `main` after PR #17 was merged.
+- Added `/private-files/` to `.gitignore` to prevent future untracked private assets from being added accidentally. This does not untrack or erase the existing committed file.
+- Changed seed behavior so re-seeding preserves an existing uploaded delivery key; newly seeded products have no delivery key until an admin uploads one.
+- Changed bootstrap so a newly created product has no delivery key until private upload.
+- Added checkout validation that verifies every `db:<id>` reference exists as a `StoredFile(kind="file")` before accepting an order.
+- Added focused unit coverage for parsing database-backed delivery keys.
+
+### Open risks and required operational work
+- The tracked legacy asset remains in the repository/history on `main`. Do not remove it or rewrite history until the private replacement is uploaded and verified; history rewriting also needs an explicit owner-approved plan because forks/caches may retain copies.
+- Treat any external access destination embedded in the legacy asset as disclosed; revoke or replace that destination before relying on the private replacement.
+- The production database's current `Product.fileKey`, `StoredFile` rows, and actual deployed download behavior were not accessible and remain unverified.
+- Download code retains legacy filesystem compatibility, but checkout now rejects all non-`db:<id>` keys. Staging must verify the private DB file and paid-order delivery before sales are re-enabled.
+- No production record, payment setting, live order, or deployment was changed.
+
+### Validation status
+- The new PR #19 head is awaiting CodeQL and workspace validation CI. Local checkout/runtime and staging checkout/paid-order delivery tests have not been run in this environment.
+- Existing PRs #3, #5, and #7 remain separate and unmerged; this branch implements the relevant safe portions without deleting the current delivery asset.
+
+
+### Delivery security phase — execution blocker (2026-12-27)
+The code-level remediation is prepared in PR #19, but this phase is **not complete** and the next phase must not begin yet.
+
+The remaining cutover requires all of the following:
+1. A staging environment with its own database and admin session; production is not a safe substitute for first-time migration validation.
+2. The owner-controlled original delivery artifact (or an owner-approved replacement). Do not retrieve or print the legacy committed asset's contents in chat or PRs.
+3. Upload the artifact through the existing authenticated admin product upload control. The admin UI already supports upload and returns a `db:<StoredFile id>` key; save that key to the product only after verifying the upload.
+4. Verify staging checkout rejects missing/invalid delivery keys, then verify a paid test order can download the correct private file, expiry and download limits work, and no public media route serves the private file.
+5. After successful staging verification, remove the legacy file from the current repository tree and create a separate, carefully reviewed Git-history remediation plan. Rotate/revoke any external access destination previously embedded in the legacy asset.
+
+**Access limitation:** No staging database/admin session or authorized file upload channel is connected to this GitHub session. GitHub repository access cannot read or modify Render environment variables, database rows, or authenticated admin sessions. No deployment or production mutation was attempted.
+
+**Validation limitation:** PR #18 was closed as superseded. PR #19 triggered CodeQL and workspace validation after targeting main; final outcomes are pending. The local clone attempt failed because this execution environment could not resolve github.com. Vitest, typecheck, lint, build, and end-to-end tests remain unexecuted.
+
+### Fail-closed checkout correction — 2026-12-27
+- Re-reviewed the checkout guard in the initial PR #18 implementation and corrected it in PR #19 and found that the initial helper ignored legacy filesystem keys; that allowed a product with a legacy path to pass the new database-file check.
+- Updated `lib/product-delivery.ts` in PR #19 so checkout validation returns `null` unless every selected product has a well-formed `db:<id>` key. Empty and whitespace-padded IDs are rejected; duplicate IDs are deduplicated.
+- Expanded `tests/product-delivery.test.ts` to cover legacy path rejection, missing keys, empty IDs, whitespace-padded IDs, and valid duplicate IDs.
+- The existing checkout route already returns HTTP 409 when the helper returns `null`, so legacy-file products now fail closed before an order is created. Valid DB keys are still checked against `StoredFile(kind="file")`.
+- These are source changes only. PR #19's CodeQL and workspace validation workflows were triggered after the final status update; review their latest outcomes before merge.
+- This does not migrate the real product file or validate the deployed database. The private upload and staging fulfillment checks remain mandatory.
+
+### CI validation and delivery artifact preparation — 2026-12-27
+- PR #19 head `ede2e87bb163de99f38f22cd2497e302db167b51` completed the repository validation workflow successfully: Prisma schema validation, client generation, disposable PostgreSQL schema application, migration compatibility check, TypeScript typecheck, lint, Vitest, and production build all passed.
+- CodeQL security analysis also completed successfully on the same head.
+- Located the owner-provided `Freelancer-Business-Manager-Access-v2.html` in the Library. Prepared a private local replacement artifact that updates its Google Sheets copy destination to the current product sheet reference. The original file contents and access URL were not copied into repository source, PR text, or status documentation.
+- Prepared artifact path: `/mnt/data/files/HADAF-Freelancer-Business-Manager-Access.html`. It has not been uploaded to any admin environment.
+- Delivery-security phase remains blocked on a real staging environment with a separate database and authenticated admin upload session. No Render or production database access is connected to this session. Do not merge/deploy the fail-closed checkout change until the operational impact and staging migration are confirmed.
+
+
+### Latest verified CI recheck — 2026-12-27
+- Re-fetched PR #19 directly from GitHub. It remains open, not merged, based on `main`, and currently mergeable; current head is `2487708a482f8999aac028ea5dee7eefac51c3fb`.
+- Re-fetched workflow runs for this exact head: **CodeQL security analysis = success** and **Workspace integration validation = success**.
+- This supersedes earlier pending/running CI statements and the older `ede2e87...` checkpoint above. The successful workflow includes the repository's configured Prisma, PostgreSQL schema/migration, TypeScript, lint, Vitest, and production-build checks as recorded by the workflow/status evidence.
+- CI success closes the automated code-validation subtask only. It does not close the delivery-security phase: there is still no connected isolated staging database/admin session, no verified staging upload, and no end-to-end checkout/paid-download/expiry/limit/public-media test. Production `Product.fileKey` and deployment state remain unknown.
+- PR #19 remains unmerged. Do not merge/deploy the fail-closed checkout change until the staging cutover is verified and its production impact is understood. The legacy tracked asset and its Git history also remain unresolved.
+
+
+## Neon and Render staging setup — 2026-12-27 (latest)
+- Neon connection is active. Read-only inspection identified the existing Neon project `summer-hill-35794710`, region `aws-us-east-2`, with a default branch named `production`. Its `neondb` database contains the HADAF application tables (`Product`, `StoredFile`, `Order`, `DownloadToken`, `PaymentEvent`, `User`, and related tables). No production rows were modified.
+- Render connection is active. Workspace `Talat's workspace` contains web services `hadaf-store` and `hadaf-shop`; both deploy from `main` in Ohio. The account has no Render-managed Postgres instances. The Render service environment-variable name inventory confirms both services have `DATABASE_URL`; values were not read or exposed.
+- Created a separate, empty Neon project `hadaf-staging` (project id `twilight-shape-09755650`) in `aws-us-east-2`, with a separate default branch `staging` and database `hadaf_staging`. This is not a clone of production and contains no production customer/order rows. Compute is configured at 0.25 CU maximum. The account rejected a custom suspend timeout and a 24-hour history window; project creation succeeded after using the account's permitted 6-hour history window.
+- Attempted to provision a separate Render staging web service from PR #19 with only staging-specific database/auth credentials and no production payment secrets. The create-service action was blocked by the platform security gate; no Render staging service or deployment was created. Do not claim staging web deployment is ready.
+- Current PR #19 was re-fetched: open, unmerged, mergeable, head `7a25b9bf2cdd43f436e67c41624db3f881dadf02`. CodeQL and Workspace integration validation both passed for that exact head.
+- Security phase remains open. Next: establish the staging Render service using a secure approved flow, initialize its schema on the isolated staging DB, create staging-only admin access, upload the owner-approved private delivery artifact, then run checkout/paid-download/expiry/download-limit/public-media isolation tests. Do not merge PR #19, change production, or start storefront UI work before these checks pass.
+
+
+## Verified staging continuation — 2026-12-28
+
+- A dedicated Render staging service now exists: `hadaf-staging-security`, on branch `hadaf-staging-security`, URL `https://hadaf-staging-security.onrender.com`. Its latest observed deployment is **live** at commit `897c00936fb20b4ca1425effe0cefc3165f06f56` (deployment `dep-dcokn9740ujc73c4qp20`).
+- Render startup logs show the staging schema probe completed with an existing store schema, the legacy baseline migration was already recorded and safely skipped by the idempotent handler, Prisma reported no pending migrations, and Next.js reached Ready. These logs verify startup/migration completion, not complete application health or transactional behavior.
+- The service is wired to the isolated Neon project `twilight-shape-09755650`, branch `br-sweet-heart-bogmpmqi`, database `hadaf_staging`. No production database was queried for mutation or changed.
+- Read-only staging DB checks show one ADMIN user, one active product (`freelancer-business-manager`), `Product.fileKey = NULL`, and zero `StoredFile` rows. Therefore product delivery is not yet configured and checkout should fail closed.
+- The owner-provided workbook `HADAF Freelancer Business Manager.xlsx` was found in Library and materialized into the current working container (165,566 bytes). It has not been uploaded to staging.
+- The existing authenticated admin upload route accepts `.xlsx` files up to 8 MB, stores them as `StoredFile(kind='file')`, and returns a `db:<id>` key. The admin UI includes a private-file picker and product-save control. This source-level inspection is not a successful upload test.
+- PR #19 remains open, unmerged, and mergeable at observed head `8ded851afa4eeb3128bd3d90f44d345b4a5811a2`. CodeQL and Workspace integration validation both passed for that head. The staging deployment is on its own branch/commit; do not assume its SHA is the PR head.
+- The execution container cannot resolve the staging host over the network and has no authenticated admin browser session. The only remaining upload action is an authenticated owner-side file selection in staging admin. Do not bypass admin authentication or insert the workbook through an unverified alternate channel.
+- Security phase remains open: upload workbook, save the returned private file key, then verify checkout rejection/acceptance, paid-order download, expiry, download count, and public-media isolation. Do not merge PR #19, remove the tracked legacy asset, rewrite Git history, change production, or begin storefront UI work before these checks pass.
