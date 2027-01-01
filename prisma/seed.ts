@@ -1,7 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 const db = new PrismaClient();
+
 async function main() {
-  // Seed only the verified product supplied by the store owner. Avoid publishing mock products as purchasable items.
+  // Keep delivery files in private database storage. Never seed a filesystem path
+  // that depends on a file being committed or bundled with the public app.
   const product = {
     slug: 'freelancer-business-manager',
     name: 'Freelancer Business Manager',
@@ -12,9 +14,16 @@ async function main() {
     currency: 'USD',
     category: 'Templates',
     featured: true,
-    active: true,
-    fileKey: 'freelancer-business-manager-access.html'
+    active: true
   };
-  await db.product.upsert({ where: { slug: product.slug }, update: product, create: product });
+
+  await db.product.upsert({
+    where: { slug: product.slug },
+    // Deliberately omit fileKey on update so re-seeding cannot overwrite
+    // an uploaded private key (for example, db:<StoredFile id>).
+    update: product,
+    create: { ...product, fileKey: null }
+  });
 }
+
 main().finally(() => db.$disconnect());
