@@ -2,40 +2,48 @@
 
 **Updated:** 2027-01-01  
 **Repository:** `talatmohamed854-dot/hadaf-store-`  
-**Current staging branch:** `hadaf-staging-security`  
-**Current staging head:** `520e9956cdc392d4b16675a486f1f143726ae7e7`  
-**Staging URL:** https://hadaf-staging-security.onrender.com  
-**Staging admin:** https://hadaf-staging-security.onrender.com/admin
+**Staging branch:** `hadaf-staging-security`  
+**Latest staging source head:** `520e9956cdc392d4b16675a486f1f143726ae7e7`  
+**Staging URL:** https://hadaf-staging-security.onrender.com
 
-## Current verified state
+## Verified
 
-- Staging-only work in PRs #31–#39 is complete and merged. PRs #36–#39 cover automated HTTP smoke checks, current-tree removal of the unused legacy access HTML, two additional negative download/media checks, and backup integrity hardening/testing.
-- Latest workflow run #3, ID `53092517422`, succeeded. Three isolated backup regression checks and all nine HTTP smoke checks passed.
-- Render staging service is Live; latest observed deployed application commit is `99b1208864c9ad8f6a5199f5af0ce45d26df9e0b`. AutoDeploy is OFF. The HTTP smoke workflow reads the current staging repo scripts and probes the live Render URL; it does not itself deploy the latest source.
-- Staging products: free workbook active at USD 0 with private DB file; paid web app SKU `hadaf-business-manager` inactive at USD 14.99 with no file key; historical paid workbook inactive at USD 12.00 and kept for legacy order delivery.
-- Production service, database, payment settings, and live orders were not changed.
+- PRs #31–#39 are merged to the staging branch. Latest staging HTTP smoke workflow run #3 (`53092517422`) passed all nine HTTP checks and three mocked backup failure/verification checks.
+- PR #41's isolated route-level free-checkout-to-download test passed its complete validation run #180 (`53092800337`): Prisma, typecheck, lint, unit tests, and production build. PR #41 remains open/unmerged; it does not create real orders.
+- PR #42 adds an actual PostgreSQL dump/restore test against the disposable GitHub Actions PostgreSQL service. At the last check, its workflow run `53093279717` was still in progress. Check this run and inspect restore-step logs before declaring success.
+- The test restore fixture is synthetic and proves that the restored Product file pointer still resolves to the exact StoredFile binary bytes. It must never run against Neon staging or production.
 
-## Non-negotiable boundaries
+## Legacy asset review
 
-- Do not activate the paid web-app product, change its price, merge main-branch PRs, deploy production, mutate production data, or confirm any real payment without explicit owner approval.
-- Never create or mark a paid order as PAID. Do not create a charge or payment.
-- Keep the historical workbook SKU inactive and never use it as a web-app entitlement.
-- The old delivery HTML is removed from the current staging tree, but remains in Git history. No history rewrite was performed.
-- Do not delete duplicate `StoredFile` records without a verified reference/retention analysis and approval.
-- A successful paid-order download has not been tested. Do not call the store launch-ready.
+- This is a public repository.
+- The legacy delivery HTML is absent from the staging tree after PR #37, but it remains in the current `main` tree and in Git history. Its original path addition is commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb` (2026-12-07).
+- Main's seed still points the historical paid workbook SKU at the legacy filename, and main's download route supports filesystem fallback. Production's current DB pointer was not inspected.
+- Do not delete the file from main, merge/deploy PR #19, or rewrite history until the replacement is privately uploaded and the production pointer is verified through an owner-approved cutover.
+- History rewrite/force-push requires explicit separate approval, a verified repository mirror, and a collaborator/fork coordination plan. Public forks/caches may retain copies.
+- Evidence and remediation sequence: `docs/SECURITY_HISTORY_REMEDIATION.md`.
 
-## Next task — isolated free-workbook fulfillment test
+## Boundaries
 
-Add a combined route-level regression test for the active zero-price SKU using mocked Prisma or a disposable test database. The live free checkout route creates an order whose status is `PAID` with provider `FREE`, then creates a download token. Do not call that route against the shared staging database unless the owner explicitly approves a QA order.
+- Production service, database, payment settings and orders are unchanged.
+- Do not create or mark a paid order as PAID; do not perform a real payment.
+- Keep `hadaf-business-manager` inactive at USD 14.99 until explicit launch approval.
+- Do not clean up duplicate StoredFile rows without reference analysis and approval.
+- No real staging/production backup or restore has been run; the current restore test is CI-only. No off-host backup or scheduled job is verified.
 
-The isolated test should verify free checkout response, stored token hash, successful private-file download, token expiry, and download-limit/atomic-counter rejection. Keep all test records in the isolated test environment. Then review off-host backup/restore readiness and plan Git-history remediation separately.
+## Next action
 
-## Evidence links
+1. Check PR #42 run `53093279717` until the restore step and full validation complete. Correct any failure and re-run CI.
+2. Review the results; keep PR #41/#42 as unmerged PRs pending owner approval.
+3. Maintain the safe main-branch file hold until the production private-file pointer is migrated and verified. History rewrite remains a separate owner-approved action.
 
-- [PR #36 — staging HTTP smoke workflow](https://github.com/talatmohamed854-dot/hadaf-store-/pull/36)
-- [PR #37 — remove obsolete staging delivery HTML](https://github.com/talatmohamed854-dot/hadaf-store-/pull/37)
-- [PR #38 — add download/media smoke checks](https://github.com/talatmohamed854-dot/hadaf-store-/pull/38)
+## Links
+
+- [PR #41 — free checkout-to-download test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/41)
+- [PR #42 — PostgreSQL backup restore test](https://github.com/talatmohamed854-dot/hadaf-store-/pull/42)
+- [PR #40 — status/handoff/history review](https://github.com/talatmohamed854-dot/hadaf-store-/pull/40)
+- [PR #37 — staging legacy file removal](https://github.com/talatmohamed854-dot/hadaf-store-/pull/37)
 - [PR #39 — backup integrity hardening](https://github.com/talatmohamed854-dot/hadaf-store-/pull/39)
-- [Latest staging workflow run #3](https://github.com/talatmohamed854-dot/hadaf-store-/actions/runs/53092517422)
+- [PR #41 validation run](https://github.com/talatmohamed854-dot/hadaf-store-/actions/runs/53092800337)
+- [PR #42 validation run](https://github.com/talatmohamed854-dot/hadaf-store-/actions/runs/53093279717)
 
-Before continuing, read `HADAF_MASTER_PROTOCOL.md`, this handoff, and the current `HADAF_PROJECT_STATUS.md`; then re-check the staging head and latest workflow status. Do not repeat completed checks without a reason.
+Before continuing, read `HADAF_MASTER_PROTOCOL.md`, this handoff, and `HADAF_PROJECT_STATUS.md`; then check PR #42's actual CI conclusion. Do not repeat already completed checks without a reason.
