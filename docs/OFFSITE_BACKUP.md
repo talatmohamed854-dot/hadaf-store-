@@ -34,12 +34,12 @@ The GitHub repository is public. **Never put OAuth credentials, refresh tokens, 
    - Add the scope https://www.googleapis.com/auth/drive.file only.
    - Add the account that owns the Drive as a test user while setting up.
    - For a persistent unattended refresh token, the app must not remain in the OAuth **Testing** publishing status: Google says refresh tokens for External apps in Testing expire after 7 days. Publish the app to Production after setup. drive.file is non-sensitive and uses basic app verification, but Google may display an unverified-app warning until any required verification is completed. Review the publisher and requested scope before granting consent.
-4. Create an OAuth Client ID for a **Desktop app** (used only for the one-time local authorization-code flow). Do not share its client secret.
+4. Create an OAuth Client ID for a **Desktop app** (used only for the one-time local authorization-code flow). Desktop clients are public clients; the local helper uses PKCE and does not require a client secret.
 5. On a trusted device with Python 3 installed, download or check out this branch and run the local helper:
    - Run: python3 scripts/google_drive_oauth_setup.py
-   - Enter the OAuth Client ID when prompted. Enter the Client Secret at the hidden prompt; it is not echoed and is not saved by the helper.
+   - Enter only the OAuth Client ID when prompted. No Client Secret is required.
    - Open the authorization URL printed by the helper in the same device's browser, then authorize HADAF Backup.
-   - The helper listens only on 127.0.0.1 and prints the refresh token once in the terminal. Copy it directly into the GitHub Actions Secret named HADAF_GOOGLE_REFRESH_TOKEN. Do not send it to ChatGPT or write it into a file in the repository.
+   - The helper listens only on 127.0.0.1, uses PKCE S256, and prints the refresh token once in the terminal. Copy it directly into the GitHub Actions Secret named HADAF_GOOGLE_REFRESH_TOKEN. Do not send it to ChatGPT or write it into a file in the repository.
    - The helper requests only drive.file and access_type=offline, disables inherited-scope expansion, and rejects a token response unless the granted scope is exactly drive.file. Keep the refresh token private.
 6. Generate an age identity on a trusted device kept separately from GitHub:
    - Run: age-keygen -o hadaf-backup-identity.txt.
@@ -49,7 +49,6 @@ The GitHub repository is public. **Never put OAuth credentials, refresh tokens, 
 7. Add these **GitHub Actions Secrets** to the repository:
    - HADAF_STAGING_DATABASE_URL — direct PostgreSQL connection URL for the staging Neon branch only.
    - HADAF_GOOGLE_CLIENT_ID
-   - HADAF_GOOGLE_CLIENT_SECRET
    - HADAF_GOOGLE_REFRESH_TOKEN
 8. Add this **GitHub Actions Variable**:
    - HADAF_BACKUP_AGE_RECIPIENT — public age1... recipient only.

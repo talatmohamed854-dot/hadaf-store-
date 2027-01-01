@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-STATE = {"folder": None, "files": {}, "pending": None, "next_id": 1}
+STATE = {"folder": None, "files": {}, "pending": None, "next_id": 1, "oauth_form": None}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
@@ -29,6 +29,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length)
         if self.path == "/oauth/token":
+            STATE["oauth_form"] = parse_qs(body.decode("ascii"))
             self.send_json(200, {"access_token": "test-access-token", "expires_in": 3600})
             return
         if self.path.startswith("/upload/drive/v3/files"):
@@ -142,7 +143,6 @@ printf 'mock archive contents\\n'
                 "DATABASE_URL": "postgresql://mock:mock@ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech/hadaf_staging?schema=public",
                 "AGE_RECIPIENT": age_recipient,
                 "GDRIVE_CLIENT_ID": "test-client-id",
-                "GDRIVE_CLIENT_SECRET": "test-client-secret",
                 "GDRIVE_REFRESH_TOKEN": "test-refresh-token",
                 "GDRIVE_OAUTH_TOKEN_URL": f"http://127.0.0.1:{port}/oauth/token",
                 "GDRIVE_API_BASE_URL": f"http://127.0.0.1:{port}/drive/v3",
@@ -158,6 +158,14 @@ printf 'mock archive contents\\n'
                 raise SystemExit(run.stdout + run.stderr)
             if not STATE["folder"] or len(STATE["files"]) != 2:
                 raise SystemExit("FAIL: expected one app folder and daily/monthly backup files")
+            oauth_form = STATE.get("oauth_form") or {}
+            if (
+                oauth_form.get("client_id") != ["test-client-id"]
+                or oauth_form.get("refresh_token") != ["test-refresh-token"]
+                or oauth_form.get("grant_type") != ["refresh_token"]
+                or "client_secret" in oauth_form
+            ):
+                raise SystemExit("FAIL: desktop OAuth refresh must not require or send a client secret")
             names = {item["name"] for item in STATE["files"].values()}
             expected = {
                 "HADAF-Staging-Daily-2027-01-01-081000.dump.age",
