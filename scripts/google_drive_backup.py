@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import http.client
+import ipaddress
 import json
 import os
 import subprocess
@@ -18,6 +19,8 @@ DRIVE_UPLOAD = os.environ.get("GDRIVE_UPLOAD_BASE_URL", "https://www.googleapis.
 OAUTH_TOKEN_URL = os.environ.get("GDRIVE_OAUTH_TOKEN_URL", "https://oauth2.googleapis.com/token")
 FOLDER_NAME = "HADAF Backups"
 MIME_BINARY = "application/octet-stream"
+EXPECTED_STAGING_DATABASE = "hadaf_staging"
+EXPECTED_STAGING_HOST = "ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech"
 
 class BackupError(RuntimeError):
     pass
@@ -31,6 +34,19 @@ def required_env(name: str) -> str:
 def read_json_response(response) -> dict:
     raw = response.read()
     return json.loads(raw.decode("utf-8")) if raw else {}
+
+def verify_staging_target(database_url: str) -> None:
+    parsed = urllib.parse.urlsplit(database_url)
+    database_name = urllib.parse.unquote(parsed.path.lstrip("/"))
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme not in ("postgres", "postgresql")
+        or database_name != EXPECTED_STAGING_DATABASE
+        or host != EXPECTED_STAGING_HOST
+    ):
+        raise BackupError(
+            "DATABASE_URL does not point to the approved HADAF staging Neon database and endpoint."
+        )
 
 def get_access_token() -> str:
     form = urllib.parse.urlencode({
@@ -111,6 +127,34 @@ def md5_file(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
+def is_loopback_host(host: str | None) -> bool:
+    if not host:
+        return False
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return host.lower() == "localhost"
+
+def validate_upload_session_url(session_url: str):
+    parsed = urllib.parse.urlsplit(session_url)
+    try:
+        port = parsed.port
+    except ValueError:
+        raise BackupError("Google Drive returned an invalid resumable upload URL.") from None
+    if parsed.username or parsed.password or parsed.fragment or not parsed.hostname or not parsed.path:
+        raise BackupError("Google Drive returned an invalid resumable upload URL.")
+    local_api = is_loopback_host(urllib.parse.urlsplit(DRIVE_API).hostname)
+    local_session = is_loopback_host(parsed.hostname)
+    trusted_google = (
+        parsed.scheme == "https"
+        and parsed.hostname.lower() == "www.googleapis.com"
+        and port in (None, 443)
+    )
+    local_mock = local_api and local_session and parsed.scheme == "http"
+    if not (trusted_google or local_mock):
+        raise BackupError("Google Drive returned an untrusted upload session URL.")
+    return parsed
+
 def upload_resumable(token: str, folder_id: str, path: Path, remote_name: str) -> dict:
     size = path.stat().st_size
     metadata = {
@@ -136,9 +180,7 @@ def upload_resumable(token: str, folder_id: str, path: Path, remote_name: str) -
         raise BackupError(f"Could not start Google Drive upload: {type(exc).__name__}") from None
     if not session_url:
         raise BackupError("Google Drive did not return a resumable upload URL.")
-    parsed = urllib.parse.urlsplit(session_url)
-    if parsed.scheme not in ("https", "http") or not parsed.netloc:
-        raise BackupError("Google Drive returned an invalid resumable upload URL.")
+    parsed = validate_upload_session_url(session_url)
     connection_class = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
     connection = connection_class(parsed.hostname, parsed.port, timeout=180)
     target = urllib.parse.urlunsplit(("", "", parsed.path, parsed.query, ""))
@@ -211,6 +253,7 @@ def prune_old_backups(token: str, folder_id: str, now: dt.datetime) -> None:
 
 def main() -> int:
     database_url = required_env("DATABASE_URL").split("?", 1)[0]
+    verify_staging_target(database_url)
     age_recipient = required_env("AGE_RECIPIENT")
     token = get_access_token()
     folder_id = get_backup_folder(token)
