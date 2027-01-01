@@ -111,8 +111,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
     const provisionResponse = await createWorkspace(
       jsonRequest({ name: "CI Functional Workspace", currency: "USD" }),
     );
-    expect(provisionResponse.status).toBe(201);
-    const provisioned = await provisionResponse.json();
+    expect(provisionResponse!.status).toBe(201);
+    const provisioned = await provisionResponse!.json();
     const workspaceId = provisioned.workspace.id as string;
     workspaceIds.push(workspaceId);
 
@@ -124,8 +124,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
     expect(ownerMembership?.role).toBe("OWNER");
 
     const workspaceListResponse = await getWorkspaces();
-    expect(workspaceListResponse.status).toBe(200);
-    const workspaceList = await workspaceListResponse.json();
+    expect(workspaceListResponse!.status).toBe(200);
+    const workspaceList = await workspaceListResponse!.json();
     expect(workspaceList.workspaces).toEqual([
       expect.objectContaining({
         id: workspaceId,
@@ -162,8 +162,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "clients"),
     );
-    expect(clientCreateResponse.status).toBe(201);
-    const client = (await clientCreateResponse.json()).client;
+    expect(clientCreateResponse!.status).toBe(201);
+    const client = (await clientCreateResponse!.json()).client;
     expect(client).toMatchObject({
       workspaceId,
       name: "Example Client",
@@ -179,8 +179,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "projects"),
     );
-    expect(projectCreateResponse.status).toBe(201);
-    const project = (await projectCreateResponse.json()).project;
+    expect(projectCreateResponse!.status).toBe(201);
+    const project = (await projectCreateResponse!.json()).project;
     expect(project).toMatchObject({
       workspaceId,
       clientId: client.id,
@@ -196,7 +196,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "projects"),
     );
-    expect(foreignReferenceResponse.status).toBe(400);
+    expect(foreignReferenceResponse!.status).toBe(400);
 
     const invoiceCreateResponse = await createWorkspaceResource(
       jsonRequest({
@@ -209,8 +209,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "invoices"),
     );
-    expect(invoiceCreateResponse.status).toBe(201);
-    const invoice = (await invoiceCreateResponse.json()).invoice;
+    expect(invoiceCreateResponse!.status).toBe(201);
+    const invoice = (await invoiceCreateResponse!.json()).invoice;
     expect(invoice).toMatchObject({
       workspaceId,
       clientId: client.id,
@@ -231,7 +231,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "invoices"),
     );
-    expect(duplicateInvoiceResponse.status).toBe(409);
+    expect(duplicateInvoiceResponse!.status).toBe(409);
 
     const paymentResponse = await createWorkspaceResource(
       jsonRequest({
@@ -243,8 +243,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "payments"),
     );
-    expect(paymentResponse.status).toBe(201);
-    expect((await paymentResponse.json()).payment.amount).toBe(40);
+    expect(paymentResponse!.status).toBe(201);
+    expect((await paymentResponse!.json()).payment.amount).toBe(40);
 
     const overpaymentResponse = await createWorkspaceResource(
       jsonRequest({
@@ -255,7 +255,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "payments"),
     );
-    expect(overpaymentResponse.status).toBe(400);
+    expect(overpaymentResponse!.status).toBe(400);
     expect(
       await db.workspacePayment.count({ where: { workspaceId, invoiceId: invoice.id } }),
     ).toBe(1);
@@ -270,7 +270,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "expenses"),
     );
-    expect(expenseResponse.status).toBe(201);
+    expect(expenseResponse!.status).toBe(201);
 
     const pendingExpenseResponse = await createWorkspaceResource(
       jsonRequest({
@@ -282,7 +282,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       }),
       workspaceContext(workspaceId, "expenses"),
     );
-    expect(pendingExpenseResponse.status).toBe(201);
+    expect(pendingExpenseResponse!.status).toBe(201);
 
     const [clientsResponse, projectsResponse, invoicesResponse, paymentsResponse, expensesResponse] =
       await Promise.all([
@@ -293,20 +293,20 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
         getWorkspaceResource(new Request("http://localhost"), workspaceContext(workspaceId, "expenses")),
       ]);
 
-    expect((await clientsResponse.json()).clients).toHaveLength(1);
-    expect((await projectsResponse.json()).projects).toHaveLength(1);
-    const listedInvoices = (await invoicesResponse.json()).invoices;
+    expect((await clientsResponse!.json()).clients).toHaveLength(1);
+    expect((await projectsResponse!.json()).projects).toHaveLength(1);
+    const listedInvoices = (await invoicesResponse!.json()).invoices;
     expect(listedInvoices).toHaveLength(1);
     expect(listedInvoices[0]).toMatchObject({ status: "PARTIAL", total: 110 });
-    expect((await paymentsResponse.json()).payments).toHaveLength(1);
-    expect((await expensesResponse.json()).expenses).toHaveLength(2);
+    expect((await paymentsResponse!.json()).payments).toHaveLength(1);
+    expect((await expensesResponse!.json()).expenses).toHaveLength(2);
 
     const overviewResponse = await getWorkspaceResource(
       new Request("http://localhost"),
       workspaceContext(workspaceId, "overview"),
     );
-    expect(overviewResponse.status).toBe(200);
-    const overview = await overviewResponse.json();
+    expect(overviewResponse!.status).toBe(200);
+    const overview = await overviewResponse!.json();
     expect(overview.summary).toMatchObject({
       clients: 1,
       projects: 1,
@@ -329,7 +329,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       new Request("http://localhost"),
       workspaceContext(workspaceId, "reports"),
     );
-    const reports = await reportsResponse.json();
+    const reports = await reportsResponse!.json();
     expect(reports.reports).toEqual([
       expect.objectContaining({
         currency: "USD",
@@ -344,7 +344,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       new Request("http://localhost"),
       workspaceContext(foreignWorkspace.id, "clients"),
     );
-    expect(foreignReadResponse.status).toBe(404);
+    expect(foreignReadResponse!.status).toBe(404);
 
     // Team writes use the real PostgreSQL membership and audit records.
     const memberMembership = await db.workspaceMember.create({
@@ -363,7 +363,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       jsonRequest({ email: "blocked-invite@example.test", role: "MEMBER" }),
       teamContext(workspaceId),
     );
-    expect(memberInviteResponse.status).toBe(403);
+    expect(memberInviteResponse!.status).toBe(403);
 
     accessMocks.getSessionUser.mockResolvedValue({
       ...owner,
@@ -373,8 +373,8 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       jsonRequest({ email: `invite-${randomUUID()}@example.test`, role: "MEMBER" }),
       teamContext(workspaceId),
     );
-    expect(ownerInviteResponse.status).toBe(201);
-    const invitationBody = await ownerInviteResponse.json();
+    expect(ownerInviteResponse!.status).toBe(201);
+    const invitationBody = await ownerInviteResponse!.json();
     expect(invitationBody.delivery).toBe("MANUAL_LINK");
     expect(invitationBody.invitePath).toMatch(/^\/workspace\/accept-invitation\?token=[a-f0-9]{64}$/);
     const storedInvitation = await db.workspaceInvitation.findUnique({
@@ -386,7 +386,7 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       jsonRequest({ role: "ADMIN" }, "PATCH"),
       memberContext(workspaceId, memberMembership.id),
     );
-    expect(roleUpdateResponse.status).toBe(200);
+    expect(roleUpdateResponse!.status).toBe(200);
     const updatedMembership = await db.workspaceMember.findUnique({
       where: { id: memberMembership.id },
     });
@@ -396,14 +396,14 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       jsonRequest({ status: "COMPLETED" }, "PATCH"),
       { params: Promise.resolve({ workspaceId, projectId: project.id }) },
     );
-    expect(projectUpdateResponse.status).toBe(200);
-    expect((await projectUpdateResponse.json()).project.status).toBe("COMPLETED");
+    expect(projectUpdateResponse!.status).toBe(200);
+    expect((await projectUpdateResponse!.json()).project.status).toBe("COMPLETED");
 
     const overviewAfterProjectUpdate = await getWorkspaceResource(
       new Request("http://localhost"),
       workspaceContext(workspaceId, "overview"),
     );
-    expect((await overviewAfterProjectUpdate.json()).summary).toMatchObject({
+    expect((await overviewAfterProjectUpdate!.json()).summary).toMatchObject({
       activeProjects: 0,
       completedProjects: 1,
     });
@@ -412,26 +412,26 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       jsonRequest({ company: "Updated Example Studio" }, "PATCH"),
       { params: Promise.resolve({ workspaceId, clientId: client.id }) },
     );
-    expect(clientUpdateResponse.status).toBe(200);
-    expect((await clientUpdateResponse.json()).client.company).toBe("Updated Example Studio");
+    expect(clientUpdateResponse!.status).toBe(200);
+    expect((await clientUpdateResponse!.json()).client.company).toBe("Updated Example Studio");
 
     const archiveResponse = await archiveClient(
       new Request("http://localhost", { method: "DELETE" }),
       { params: Promise.resolve({ workspaceId, clientId: client.id }) },
     );
-    expect(archiveResponse.status).toBe(200);
+    expect(archiveResponse!.status).toBe(200);
     const clientsAfterArchive = await getWorkspaceResource(
       new Request("http://localhost"),
       workspaceContext(workspaceId, "clients"),
     );
-    expect((await clientsAfterArchive.json()).clients).toHaveLength(0);
+    expect((await clientsAfterArchive!.json()).clients).toHaveLength(0);
 
     // Archiving is soft-delete: existing project and invoice history stays readable.
     const invoicesAfterArchive = await getWorkspaceResource(
       new Request("http://localhost"),
       workspaceContext(workspaceId, "invoices"),
     );
-    expect((await invoicesAfterArchive.json()).invoices).toHaveLength(1);
+    expect((await invoicesAfterArchive!.json()).invoices).toHaveLength(1);
 
     const auditActions = await db.workspaceAuditLog.findMany({
       where: { workspaceId },
