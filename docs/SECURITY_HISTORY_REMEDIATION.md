@@ -8,11 +8,11 @@
 ## Findings
 
 1. The repository is public. The path `private-files/freelancer-business-manager-access.html` is still present in the current `main` tree.
-2. The same path is absent from the current `hadaf-staging-security` tree after PR #37. This is a current-tree removal on staging only; it does not sanitize any Git commit.
+2. The same path is absent from the current `hadaf-staging-security` tree after PR #37 and is also absent from the working tree at the draft PR #3 branch tip. It remains present at the current `main` tip and at PR #19's hardening branch tip. These are branch-tip checks only; they do not sanitize any Git commit.
 3. GitHub's path history identifies the original addition in commit `6ac227af8daa30db345eabc8c2358b1d4fbe23cb`, dated 2026-12-07. No content was read from that commit.
 4. The current `main` seed still defines the historical paid workbook SKU `freelancer-business-manager` as active at USD 12.00 and assigns its `fileKey` to the legacy filename. The upsert update includes that value.
 5. The current `main` download route continues to resolve non-`db:` file keys beneath `PRIVATE_FILES_DIR`. Therefore, deleting the current-tree file from `main` without first verifying/migrating the production product pointer could break downloads.
-6. PR #3 is still a draft deletion proposal. Deleting the working-tree copy does not remove the file from Git history.
+6. PR #3 is still a draft deletion proposal. Its branch removes the file from that branch's current tree, but its diff is a deletion only; it does not remove the file from Git history or update the legacy seed pointer. It is therefore not a complete or safe production cutover by itself.
 7. PR #19 is still open against `main`. It contains private-delivery/SKU changes, but the production database's current `Product.fileKey`, production upload state, and live delivery behavior were not inspected. It must not be treated as a completed production cutover.
 8. The staging database uses database-backed `StoredFile(kind="file")` records for workbook SKUs, and the web-app SKU is separate and inactive. This is evidence for staging only; it is not evidence about production.
 
