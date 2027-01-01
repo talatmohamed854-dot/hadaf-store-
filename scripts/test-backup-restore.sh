@@ -8,6 +8,7 @@ BACKUP_SCRIPT="$ROOT/scripts/backup.sh"
 : "${PGPORT:?PGPORT is required}"
 : "${PGUSER:?PGUSER is required}"
 : "${PGPASSWORD:?PGPASSWORD is required}"
+DB_URL="${DATABASE_URL%%\?*}"
 
 TMP=$(mktemp -d)
 RESTORE_DB="hadaf_backup_restore_$(date +%s)_$$"
@@ -17,7 +18,7 @@ EXPECTED_HEX="0001feff4841444146"
 
 cleanup() {
   dropdb --if-exists "$RESTORE_DB" >/dev/null 2>&1 || true
-  psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c \
+  psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c \
     "DELETE FROM \"Product\" WHERE \"id\"='$FIXTURE_PRODUCT_ID'; DELETE FROM \"StoredFile\" WHERE \"id\"='$FIXTURE_FILE_ID';" \
     >/dev/null 2>&1 || true
   rm -rf "$TMP"
@@ -26,7 +27,7 @@ trap cleanup EXIT HUP INT TERM
 
 # The workflow supplies a fresh, disposable PostgreSQL database with the full Prisma schema.
 # Add a synthetic private file and a product pointer to prove binary data and references survive.
-psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
 INSERT INTO "StoredFile" ("id", "kind", "name", "mime", "size", "data")
 VALUES ('backup-restore-qa-file', 'file', 'backup-restore-qa-fixture.bin', 'application/octet-stream', 9, decode('0001feff4841444146', 'hex'))
 ON CONFLICT ("id") DO UPDATE SET
