@@ -25,6 +25,11 @@ import {
   POST as createWorkspaceResource,
 } from "@/app/api/workspaces/[workspaceId]/[resource]/route";
 import { POST as createInvitation } from "@/app/api/workspaces/[workspaceId]/team/route";
+import {
+  DELETE as archiveClient,
+  PATCH as updateClient,
+} from "@/app/api/workspaces/[workspaceId]/clients/[clientId]/route";
+import { PATCH as updateProject } from "@/app/api/workspaces/[workspaceId]/projects/[projectId]/route";
 import { PATCH as updateMember } from "@/app/api/workspaces/[workspaceId]/team/[memberId]/route";
 
 const enabled = process.env.CI_WORKSPACE_DB_TEST === "1";
@@ -387,6 +392,47 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
     });
     expect(updatedMembership?.role).toBe("ADMIN");
 
+    const projectUpdateResponse = await updateProject(
+      jsonRequest({ status: "COMPLETED" }, "PATCH"),
+      { params: Promise.resolve({ workspaceId, projectId: project.id }) },
+    );
+    expect(projectUpdateResponse.status).toBe(200);
+    expect((await projectUpdateResponse.json()).project.status).toBe("COMPLETED");
+
+    const overviewAfterProjectUpdate = await getWorkspaceResource(
+      new Request("http://localhost"),
+      workspaceContext(workspaceId, "overview"),
+    );
+    expect((await overviewAfterProjectUpdate.json()).summary).toMatchObject({
+      activeProjects: 0,
+      completedProjects: 1,
+    });
+
+    const clientUpdateResponse = await updateClient(
+      jsonRequest({ company: "Updated Example Studio" }, "PATCH"),
+      { params: Promise.resolve({ workspaceId, clientId: client.id }) },
+    );
+    expect(clientUpdateResponse.status).toBe(200);
+    expect((await clientUpdateResponse.json()).client.company).toBe("Updated Example Studio");
+
+    const archiveResponse = await archiveClient(
+      new Request("http://localhost", { method: "DELETE" }),
+      { params: Promise.resolve({ workspaceId, clientId: client.id }) },
+    );
+    expect(archiveResponse.status).toBe(200);
+    const clientsAfterArchive = await getWorkspaceResource(
+      new Request("http://localhost"),
+      workspaceContext(workspaceId, "clients"),
+    );
+    expect((await clientsAfterArchive.json()).clients).toHaveLength(0);
+
+    // Archiving is soft-delete: existing project and invoice history stays readable.
+    const invoicesAfterArchive = await getWorkspaceResource(
+      new Request("http://localhost"),
+      workspaceContext(workspaceId, "invoices"),
+    );
+    expect((await invoicesAfterArchive.json()).invoices).toHaveLength(1);
+
     const auditActions = await db.workspaceAuditLog.findMany({
       where: { workspaceId },
       select: { action: true },
@@ -399,6 +445,9 @@ describe.skipIf(!enabled)("workspace API with disposable PostgreSQL", () => {
       "INVOICE_CREATED",
       "PAYMENT_RECORDED",
       "EXPENSE_CREATED",
+      "PROJECT_UPDATED",
+      "CLIENT_UPDATED",
+      "CLIENT_ARCHIVED",
       "INVITATION_CREATED",
       "MEMBER_ROLE_CHANGED",
     ]) {
