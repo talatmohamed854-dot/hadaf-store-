@@ -111,38 +111,36 @@ def main():
             root = Path(temp)
             bin_dir = root / "bin"
             bin_dir.mkdir()
+            identity_path = root / "test-age-identity.txt"
+            subprocess.run(
+                ["age-keygen", "-o", str(identity_path)],
+                check=True, capture_output=True, text=True, timeout=30,
+            )
+            recipient_result = subprocess.run(
+                ["age-keygen", "-y", str(identity_path)],
+                check=True, capture_output=True, text=True, timeout=30,
+            )
+            age_recipient = recipient_result.stdout.strip()
+            if not age_recipient.startswith("age1"):
+                raise SystemExit("FAIL: age-keygen did not return a valid public recipient")
             make_executable(bin_dir / "pg_dump", """#!/bin/sh
 out=''
 while [ "$#" -gt 0 ]; do
   if [ "$1" = '--file' ]; then out="$2"; shift 2; else shift; fi
 done
 [ -n "$out" ] || exit 2
-printf 'synthetic HADAF PostgreSQL archive\\n' > "$out"
+printf 'synthetic-hadaf-backup-archive' > "$out"
 """)
             make_executable(bin_dir / "pg_restore", """#!/bin/sh
 [ "$1" = '--list' ] && [ -s "$2" ] || exit 2
 printf 'mock archive contents\\n'
-""")
-            make_executable(bin_dir / "age", """#!/bin/sh
-out=''
-input=''
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --output) out="$2"; shift 2 ;;
-    --encrypt|--recipient) shift 2 ;;
-    *) input="$1"; shift ;;
-  esac
-done
-[ -n "$out" ] && [ -s "$input" ] || exit 2
-printf 'mock-age-encrypted\\n' > "$out"
-cat "$input" >> "$out"
 """)
             port = server.server_port
             env = os.environ.copy()
             env.update({
                 "PATH": f"{bin_dir}:{env.get('PATH', '')}",
                 "DATABASE_URL": "postgresql://mock:mock@ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech/hadaf_staging?schema=public",
-                "AGE_RECIPIENT": "age1testrecipient",
+                "AGE_RECIPIENT": age_recipient,
                 "GDRIVE_CLIENT_ID": "test-client-id",
                 "GDRIVE_CLIENT_SECRET": "test-client-secret",
                 "GDRIVE_REFRESH_TOKEN": "test-refresh-token",
@@ -167,8 +165,37 @@ cat "$input" >> "$out"
             }
             if names != expected:
                 raise SystemExit(f"FAIL: unexpected Drive backup names: {sorted(names)}")
-            if any(not item["data"].startswith(b"mock-age-encrypted") for item in STATE["files"].values()):
-                raise SystemExit("FAIL: uploaded file did not contain encrypted backup output")
+            archive_payload = b"synthetic-hadaf-backup-archive"
+            for index, item in enumerate(STATE["files"].values()):
+                encrypted = item["data"]
+                if not encrypted.startswith(b"age-encryption.org/v1\n"):
+                    raise SystemExit("FAIL: uploaded backup is not in the age encrypted format")
+                if archive_payload in encrypted:
+                    raise SystemExit("FAIL: plaintext archive content was present in the uploaded object")
+                encrypted_path = root / f"uploaded-{index}.dump.age"
+                decrypted_path = root / f"decrypted-{index}.dump"
+                encrypted_path.write_bytes(encrypted)
+                subprocess.run(
+                    ["age", "--decrypt", "--identity", str(identity_path),
+                     "--output", str(decrypted_path), str(encrypted_path)],
+                    check=True, capture_output=True, text=True, timeout=30,
+                )
+                if decrypted_path.read_bytes() != archive_payload:
+                    raise SystemExit("FAIL: decrypted backup did not match the original archive")
+
+            wrong_identity = root / "wrong-age-identity.txt"
+            subprocess.run(
+                ["age-keygen", "-o", str(wrong_identity)],
+                check=True, capture_output=True, text=True, timeout=30,
+            )
+            wrong_decrypt = subprocess.run(
+                ["age", "--decrypt", "--identity", str(wrong_identity),
+                 "--output", str(root / "wrong-decrypt.dump"),
+                 str(root / "uploaded-0.dump.age")],
+                capture_output=True, text=True, timeout=30,
+            )
+            if wrong_decrypt.returncode == 0:
+                raise SystemExit("FAIL: backup decrypted with an unrelated private identity")
             print(run.stdout, end="")
             print("PASS: Google Drive OAuth refresh, folder creation, resumable upload and remote MD5 verification")
             print("PASS: daily and monthly recovery point creation")
