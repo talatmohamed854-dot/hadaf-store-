@@ -92,7 +92,12 @@ jobs:
             -w /workspace \
             postgres:16 sh scripts/test-backup-restore.sh
 
-      - name: Verify encrypted Google Drive backup integration with a local mock
+      - name: Install age for real backup encryption tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends age
+
+      - name: Verify Google Drive mock flow with real age encryption
         run: |
           python3 -m py_compile scripts/google_drive_backup.py scripts/test_google_drive_backup.py scripts/google_drive_oauth_setup.py
           python3 scripts/test_google_drive_backup.py
