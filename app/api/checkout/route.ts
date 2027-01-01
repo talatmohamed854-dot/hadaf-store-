@@ -20,6 +20,24 @@ export async function POST(request: NextRequest) {
   const products = await db.product.findMany({ where: { id: { in: [...quantities.keys()] }, active: true } });
   if (products.length !== quantities.size) return NextResponse.json({ error: 'One or more products are unavailable' }, { status: 400 });
   if (products.some(p => !p.fileKey)) return NextResponse.json({ error: 'Digital delivery is not configured for one or more products yet.' }, { status: 409 });
+  // Validate database-backed delivery files before accepting payment for an order.
+  // Legacy private-files keys remain supported for existing products during migration.
+  const databaseFileIds = products
+    .map(p => p.fileKey)
+    .filter((key): key is string => Boolean(key?.startsWith('db:')))
+    .map(key => key.slice(3));
+  if (databaseFileIds.some(id => !id)) {
+    return NextResponse.json({ error: 'Digital delivery file is not configured correctly.' }, { status: 409 });
+  }
+  if (databaseFileIds.length > 0) {
+    const availableFiles = await db.storedFile.findMany({
+      where: { id: { in: databaseFileIds }, kind: 'file' },
+      select: { id: true },
+    });
+    if (availableFiles.length !== new Set(databaseFileIds).size) {
+      return NextResponse.json({ error: 'Digital delivery file is unavailable. Please contact support.' }, { status: 409 });
+    }
+  }
   const currency = products[0]?.currency ?? 'USD';
   if (products.some(p => p.currency !== currency)) return NextResponse.json({ error: 'Mixed currencies are not supported in one order' }, { status: 400 });
   const totalCents = products.reduce((sum, p) => sum + p.priceCents * (quantities.get(p.id) ?? 0), 0);
