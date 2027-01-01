@@ -31,7 +31,7 @@ Earlier runs #1 and #2 also succeeded, with seven and nine HTTP checks respectiv
 
 PR #41 adds a combined free-checkout-to-private-download route test with mocked Prisma. Its full workspace validation run #180 (ID `53092800337`) completed successfully: Prisma validation, TypeScript, lint, unit tests, and production build all passed. PR #41 remains open/unmerged. The test is isolated; it does not create a staging order.
 
-PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. It creates a synthetic `StoredFile` binary fixture and product pointer, runs the actual backup script, restores to a second temporary database, and verifies that the `Product.fileKey` still resolves to the same bytes. Its workflow run `53093279717` was still in progress at the last check; no restore result is claimed yet. PR #42 remains open/unmerged.
+PR #42 adds a true PostgreSQL backup/restore test against GitHub Actions' disposable PostgreSQL service. Its latest run #182 (ID `53093586872`) completed successfully: the actual backup script created a compressed dump, a second empty PostgreSQL 16 database restored the full HADAF schema, and the synthetic `Product.fileKey` still resolved to the exact `StoredFile` bytes. The same run passed Prisma, schema introspection, additive migration compatibility, TypeScript, Lint, 84 unit tests across 19 files, and the production build. PR #42 remains open/unmerged.
 
 ## 3. Completed staging work
 
@@ -53,7 +53,7 @@ The backup script now:
 - Cleans incomplete temporary artifacts and retains the existing 14-day local retention rule.
 - Reminds operators to copy backups off-host.
 
-The regression test uses a mocked `pg_dump` and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run.** The new real PostgreSQL dump/restore test is executing only against a disposable CI database; its result is pending. No off-host copy, scheduled backup job, or real restore drill has been verified or configured.
+The regression test uses a mocked `pg_dump` and temporary test directories. It verified the success path, surfaced a simulated database-dump failure without publishing a partial dump, and rejected a simulated invalid tar archive. **No real staging or production database backup was run.** The real PostgreSQL dump/restore test passed only against GitHub Actions' disposable PostgreSQL 16 service using synthetic data. No off-host copy, scheduled backup job, or restore drill against a real HADAF backup has been verified or configured.
 
 ## 5. Delivery security status
 
@@ -87,8 +87,8 @@ A valid end-to-end customer download has not yet been exercised in this stage. N
 
 ## 8. Next task
 
-1. Complete PR #42's disposable PostgreSQL backup/restore run and inspect the step logs. Do not claim backup readiness until the real dump is restored and the synthetic private-file bytes and product pointer match.
-2. Keep PR #41 and PR #42 as reviewable staging-only PRs; do not imply they are merged or deployed.
-3. Complete the production private-file cutover only through a separately authorized process. Do not delete the legacy file from `main`, deploy PR #19, or rewrite Git history while the production product pointer is unknown.
+1. Review PR #40 (status/history notes), PR #41 (free checkout-to-download regression test), and PR #42 (real disposable PostgreSQL backup/restore test). All three remain open and unmerged; do not imply their code/docs are on the staging branch yet.
+2. Before running scheduled backups, choose an owner-approved off-host backup destination and a retention/access policy. No backup artifact has been copied off-host and no schedule has been configured.
+3. Complete any production private-file cutover only through a separately authorized process. Do not delete the legacy file from `main`, deploy PR #19, or rewrite Git history while the production product pointer is unknown.
 4. Obtain explicit approval before any force-push/history rewrite, after a verified repository mirror and coordinated collaborator plan exist.
 
