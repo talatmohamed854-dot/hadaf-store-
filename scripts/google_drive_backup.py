@@ -201,7 +201,7 @@ def prune_old_backups(token: str, folder_id: str, now: dt.datetime) -> None:
                 api_request(token, "DELETE", f"/files/{urllib.parse.quote(item['id'], safe='')}")
                 print(f"Removed expired daily backup: {name}")
         elif name.startswith("HADAF-Staging-Monthly-"):
-            month_text = "-".join(name.split("-")[3:5])
+            month_text = "-".join(name.split("-")[3:5]).split(".", 1)[0]
             try:
                 backup_month = dt.date.fromisoformat(month_text + "-01")
             except ValueError:
