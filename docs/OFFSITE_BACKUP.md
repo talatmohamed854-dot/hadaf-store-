@@ -1,64 +1,84 @@
-# HADAF — Off-host database backup
+# HADAF — Google Drive off-host database backup
 
 ## Scope and safety
 
-This workflow is deliberately limited to the **staging** Neon database and the **hadaf-staging-security** Git branch. It is manual-dispatch only. It does not read the production database, create production backups, change Render, or alter payment/order data.
+This backup target is the owner's existing Google Drive account. The workflow is restricted to the **hadaf-staging-security** branch and requires a manual dispatch plus an explicit staging-only confirmation. It never selects or reads the production database, changes Render, or alters payment/order data.
 
-The workflow runs on an ephemeral GitHub-hosted runner using PostgreSQL 18 client tools, matching the current staging Neon PostgreSQL major version. It creates a custom-format pg_dump, checks that pg_restore --list can read it, encrypts it with age, uploads it to a private Cloudflare R2 bucket, then downloads the remote object and compares SHA-256 hashes. The monthly recovery point is an additional copy of the first UTC day's backup.
+The job runs PostgreSQL 18 client tools, matching the current staging Neon PostgreSQL major version. It creates a custom-format PostgreSQL dump, validates the archive with pg_restore, encrypts it with age before leaving the ephemeral runner, uploads the encrypted file to a private folder named **HADAF Backups** in Google Drive, and verifies the remote file size and MD5 checksum using Drive metadata.
 
-StoredFile records and their database binary data are included in the PostgreSQL dump. This workflow does not archive arbitrary files on a Render filesystem; it is intended for the current database-backed staging delivery assets.
+The app requests only the non-sensitive **drive.file** OAuth scope. That scope is limited to files created by this app; it does not grant general access to the account's other Drive documents. The folder and backup objects are created by the same app and remain private unless the owner changes sharing settings.
 
-## Cloudflare R2 setup
+## Free-tier assumptions and limits
 
-1. Create a **private** Standard R2 bucket dedicated to HADAF backups, for example **hadaf-backups**. Do not enable public access or a public custom domain.
-2. In R2, create an API token with **Object Read & Write** access restricted to this bucket only. The workflow needs read access because it downloads the uploaded object for checksum verification.
-3. Keep the key pair private. Add these GitHub **Actions secrets** to the repository:
-   - **HADAF_STAGING_DATABASE_URL** — direct PostgreSQL connection URL for the staging branch, not a production URL.
-   - **HADAF_R2_ACCESS_KEY_ID**
-   - **HADAF_R2_SECRET_ACCESS_KEY**
-4. Add these GitHub **Actions variables**:
-   - **HADAF_R2_ACCOUNT_ID** — Cloudflare account ID.
-   - **HADAF_R2_BUCKET** — exact private bucket name.
-   - **HADAF_BACKUP_AGE_RECIPIENT** — public age1 recipient only.
-5. Generate an age identity on a trusted device kept separate from GitHub:
-   - Run: age-keygen -o hadaf-backup-identity.txt
-   - Obtain its public recipient with: age-keygen -y hadaf-backup-identity.txt
-   - Put only the public recipient in HADAF_BACKUP_AGE_RECIPIENT.
-   - Keep hadaf-backup-identity.txt offline in a protected location. Never commit it or add it to GitHub Actions. A restore requires this private identity.
-6. Run the workflow from the **hadaf-staging-security** branch using **Actions → Staging off-host encrypted database backup → Run workflow** and set **confirm_staging_only** to true. The job intentionally skips if launched from any other branch or without this confirmation.
+- A personal Google Account includes up to 15 GB of total storage shared across Drive, Gmail and Google Photos. Existing use by those services reduces the space available for backups.
+- Google Workspace APIs' Standard Tier is available at no cost with published quotas. Do not enroll the Cloud project in the Scaled Tier for this backup.
+- This workflow makes only a small number of Drive REST API requests per run. It does not call the Google Drive MCP server.
+- This design does not add a Google One subscription, paid storage, paid API tier, or billing account requirement intentionally. If Google prompts for a payment method or paid enrollment, stop and do not proceed.
 
-The S3 endpoint used by the workflow is https://<ACCOUNT_ID>.r2.cloudflarestorage.com, with region auto and path-style addressing.
+Official references:
+- Google Account storage: https://support.google.com/drive/answer/9312312
+- Drive API usage quotas and Standard Tier: https://developers.google.com/workspace/drive/api/guides/quotas
+- OAuth 2.0 for server-side applications: https://developers.google.com/identity/protocols/oauth2/web-server
+- Drive API scopes: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+- Resumable uploads: https://developers.google.com/workspace/drive/api/guides/manage-uploads
 
-## Recommended retention policy
+## One-time owner setup
 
-Configure these lifecycle rules under the bucket's **Settings → Object Lifecycle Rules**:
+The GitHub repository is public. **Never put OAuth credentials, refresh tokens, age private keys, or database URLs into the repository or a chat message.** Add OAuth values only through GitHub Actions Secrets.
 
-| Object prefix | Expiration | Purpose |
-|---|---:|---|
-| staging/daily/ | 35 days | Daily recovery points with a short safety buffer |
-| staging/monthly/ | 400 days | Monthly recovery points for approximately 13 months |
+1. In Google Cloud Console, create a project for the backup integration (or use an existing project controlled by the owner).
+2. Enable **Google Drive API** for that project. Keep the project on Google's **Standard Tier**; do not opt into Scaled Tier billing.
+3. Configure the OAuth consent screen:
+   - User type: External (for a personal Google account).
+   - App name: HADAF Backup.
+   - Add the scope https://www.googleapis.com/auth/drive.file only.
+   - Add the account that owns the Drive as a test user while setting up.
+   - For a persistent unattended refresh token, the app must not remain in the OAuth **Testing** publishing status: Google says refresh tokens for External apps in Testing expire after 7 days. Publish the app to Production after setup. drive.file is non-sensitive and uses basic app verification, but Google may display an unverified-app warning until any required verification is completed. Review the publisher and requested scope before granting consent.
+4. Create an OAuth Client ID for a **Desktop app** (used only for the one-time local authorization-code flow). Do not share its client secret.
+5. Obtain an offline refresh token for the drive.file scope using Google's OAuth authorization-code flow with access_type=offline and prompt=consent. The user must authorize their own account. Keep the refresh token private.
+6. Generate an age identity on a trusted device kept separately from GitHub:
+   - Run: age-keygen -o hadaf-backup-identity.txt.
+   - Obtain its public recipient using: age-keygen -y hadaf-backup-identity.txt.
+   - Add only the public recipient to GitHub Actions Variables as HADAF_BACKUP_AGE_RECIPIENT.
+   - Keep hadaf-backup-identity.txt offline in a protected location. Never add the private identity to GitHub, Drive, source control or chat.
+7. Add these **GitHub Actions Secrets** to the repository:
+   - HADAF_STAGING_DATABASE_URL — direct PostgreSQL connection URL for the staging Neon branch only.
+   - HADAF_GOOGLE_CLIENT_ID
+   - HADAF_GOOGLE_CLIENT_SECRET
+   - HADAF_GOOGLE_REFRESH_TOKEN
+8. Add this **GitHub Actions Variable**:
+   - HADAF_BACKUP_AGE_RECIPIENT — public age1... recipient only.
+9. Do not run the workflow yet. First verify the OAuth consent screen is Production, the client is for the owner's account, and the target account has sufficient free Drive storage.
 
-Keep the default rule that aborts incomplete multipart uploads after 7 days. Do not use Infrequent Access for this small backup set unless retrieval costs and minimum storage duration have been reviewed.
+Do not send any of the above secrets to ChatGPT or put them in a GitHub issue, pull request, commit, or workflow log.
 
-The workflow creates one daily backup per manual run. It creates a second monthly copy only when the run occurs on the first UTC day of the month. A daily schedule is not enabled by this staging-only PR: GitHub scheduled workflows run only from the repository's default branch. Enabling a schedule requires a separately reviewed change to the default branch and an owner-approved decision about whether it should back up staging, production, or both.
+## Workflow operation
+
+The manual workflow is .github/workflows/offsite-backup.yml. It runs only when dispatched from hadaf-staging-security and the operator confirms confirm_staging_only=true. It creates:
+- A daily object named HADAF-Staging-Daily-YYYY-MM-DD-HHMMSS.dump.age.
+- On the first UTC day of a month, one monthly object named HADAF-Staging-Monthly-YYYY-MM.dump.age. Re-running in the same month does not create a duplicate monthly point.
+
+The script creates the HADAF Backups folder automatically. It uses a resumable Drive upload, then reads the uploaded object's metadata and compares its size and MD5 checksum to the local encrypted artifact.
+
+## Retention
+
+The script prunes only files with the two exact HADAF backup prefixes inside its own backup folder:
+- Daily files older than 35 days.
+- Monthly files older than 400 days.
+
+It does not delete unrelated Drive content. Retention cleanup runs only after a successful new backup and remote verification.
 
 ## Restore procedure — never overwrite a live database
 
-1. Download both the .dump.age object and its .sha256 sidecar from R2.
-2. Verify the downloaded encrypted file with: sha256sum -c <backup-file>.age.sha256
-3. Decrypt on the trusted device holding the offline identity: age --decrypt --identity hadaf-backup-identity.txt --output hadaf-restore.dump <backup-file>.age
-4. Inspect the archive: pg_restore --list hadaf-restore.dump
-5. Restore only into a new, empty Neon branch/database created for the drill. Do not point pg_restore at the live production database or overwrite the staging source.
-6. Verify core tables, product references, and StoredFile bytes. Record the restored database, test results, and any discrepancy.
+1. Download the .dump.age file from the private HADAF Backups folder.
+2. Decrypt on the trusted device holding the offline identity: age --decrypt --identity hadaf-backup-identity.txt --output hadaf-restore.dump <backup-file>.dump.age.
+3. Inspect the archive: pg_restore --list hadaf-restore.dump.
+4. Restore only into a newly created, empty Neon branch/database created for the drill. Do not point pg_restore at the live production database or overwrite the staging source.
+5. Verify core tables, product references, and StoredFile bytes.
+6. Record the restored database, test results, and any discrepancy.
 
-A successful upload and checksum verification proves that the object was transferred intact; it does not prove decryptability or a successful database restore. A separate restore drill using the offline identity is still required.
+A successful upload and metadata checksum check proves that the remote object matches the uploaded encrypted bytes. It does not prove decryptability or a successful PostgreSQL restore. A separate restore drill using the offline identity is mandatory before declaring off-host backup readiness.
 
-## Cost and provider notes
+## Scheduling boundary
 
-Cloudflare R2 Standard currently includes 10 GB-month of storage, 1 million Class A operations, 10 million Class B operations, and free egress each month. For new pay-as-you-go subscriptions on or after 2027-01-01, Standard storage above the included allowance is USD 0.0185 per GB-month; operations beyond included allowances are billed separately. Monitor actual stored size and account-level usage.
-
-Official references:
-- Cloudflare R2 pricing: https://developers.cloudflare.com/r2/pricing/
-- R2 S3 API compatibility: https://developers.cloudflare.com/r2/api/s3/api/
-- R2 lifecycle rules: https://developers.cloudflare.com/r2/buckets/object-lifecycles/
-- GitHub scheduled workflow behavior: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+This workflow is intentionally **manual-dispatch only**. GitHub scheduled workflows run from the repository's default branch. Adding an automatic daily schedule would therefore require a separately reviewed change to the default branch, and explicit owner approval of the exact database target. Do not add a schedule to the production default branch as part of this staging-only task.
