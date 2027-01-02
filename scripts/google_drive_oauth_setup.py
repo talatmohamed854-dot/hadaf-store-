@@ -11,6 +11,7 @@ import base64
 import hashlib
 import html
 import json
+import re
 import secrets
 import time
 import urllib.error
@@ -49,6 +50,27 @@ def build_authorization_url(
         "code_challenge_method": "S256",
     }
     return AUTH_URL + "?" + urllib.parse.urlencode(params)
+
+
+def format_token_http_error(exc: urllib.error.HTTPError) -> str:
+    """Return Google's symbolic OAuth error without exposing request credentials."""
+    error_code = "unknown"
+    description = ""
+    try:
+        payload = json.loads(exc.read(16384).decode("utf-8"))
+        if isinstance(payload, dict):
+            candidate = payload.get("error")
+            if isinstance(candidate, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", candidate):
+                error_code = candidate
+            detail = payload.get("error_description")
+            if isinstance(detail, str):
+                # Google descriptions are diagnostic text; strip controls and cap output.
+                description = " ".join("".join(ch for ch in detail if ch.isprintable()).split())[:240]
+    except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+        pass
+
+    suffix = f": {description}" if description else ""
+    return f"Token exchange failed (HTTP {exc.code}; {error_code}){suffix}."
 
 
 def exchange_authorization_code(
@@ -134,7 +156,7 @@ class CallbackHandler(BaseHTTPRequestHandler):
             self.server.oauth_error = None
             self.respond(200, "HADAF backup authorization completed.")
         except urllib.error.HTTPError as exc:
-            self.server.oauth_error = f"Token exchange failed (HTTP {exc.code})."
+            self.server.oauth_error = format_token_http_error(exc)
             self.respond(500, "Token exchange failed. Check the terminal.")
         except Exception as exc:
             self.server.oauth_error = f"Token exchange failed: {type(exc).__name__}."
