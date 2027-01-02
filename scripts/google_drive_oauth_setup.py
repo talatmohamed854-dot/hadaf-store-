@@ -2,13 +2,15 @@
 """One-time local OAuth consent helper for HADAF Google Drive backups.
 
 Run locally on the same device as the browser. Uses the installed-app PKCE flow;
-desktop clients are public clients, so no client secret is requested or stored.
-The refresh token is printed once and never written to disk.
+desktop clients use PKCE. A client secret is entered through a hidden local prompt
+because this project's token endpoint returned 'client_secret is missing'. Neither
+credential is printed or written to disk. The refresh token is printed once.
 """
 from __future__ import annotations
 
 import base64
 import hashlib
+import getpass
 import html
 import json
 import re
@@ -74,12 +76,13 @@ def format_token_http_error(exc: urllib.error.HTTPError) -> str:
 
 
 def exchange_authorization_code(
-    code: str, client_id: str, redirect_uri: str, code_verifier: str
+    code: str, client_id: str, client_secret: str, redirect_uri: str, code_verifier: str
 ) -> dict:
-    """Exchange the callback code using PKCE; client_secret is optional for desktop apps."""
+    """Exchange the callback code using PKCE and the configured client secret."""
     form = urllib.parse.urlencode({
         "code": code,
         "client_id": client_id,
+        "client_secret": client_secret,
         "code_verifier": code_verifier,
         "redirect_uri": redirect_uri,
         "grant_type": "authorization_code",
@@ -136,6 +139,7 @@ class CallbackHandler(BaseHTTPRequestHandler):
             token_data = exchange_authorization_code(
                 code,
                 self.server.client_id,
+                self.server.client_secret,
                 self.server.redirect_uri,
                 self.server.code_verifier,
             )
@@ -169,10 +173,16 @@ def main() -> int:
         print("A Google OAuth Client ID is required.")
         return 2
 
+    client_secret = getpass.getpass("Google OAuth Client Secret (input hidden): ").strip()
+    if not client_secret:
+        print("A Google OAuth Client Secret is required for this configured token endpoint.")
+        return 2
+
     code_verifier, code_challenge = create_pkce_pair()
     server = HTTPServer(("127.0.0.1", 0), CallbackHandler)
     server.timeout = 1
     server.client_id = client_id
+    server.client_secret = client_secret
     server.code_verifier = code_verifier
     server.oauth_state = secrets.token_urlsafe(24)
     server.redirect_uri = f"http://127.0.0.1:{server.server_port}"
@@ -185,7 +195,7 @@ def main() -> int:
     print()
     print("2. Keep this terminal open. Google will redirect to this device's local callback.")
     print("3. The refresh token will be printed here once. Do not send it in chat or write it to the repository.")
-    print("4. This Desktop app uses PKCE; no Client Secret is required.")
+    print("4. PKCE is enabled. The Client Secret was entered locally and will not be printed or saved.")
     deadline = time.monotonic() + 600
 
     try:
