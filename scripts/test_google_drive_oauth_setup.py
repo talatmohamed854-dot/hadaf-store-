@@ -73,6 +73,7 @@ def main() -> None:
         result = oauth.exchange_authorization_code(
             "synthetic-auth-code",
             "synthetic-client-id",
+            "synthetic-client-secret",
             "http://127.0.0.1:43125",
             verifier,
         )
@@ -83,7 +84,7 @@ def main() -> None:
         captured.get("client_id") != ["synthetic-client-id"]
         or captured.get("code_verifier") != [verifier]
         or captured.get("grant_type") != ["authorization_code"]
-        or "client_secret" in captured
+        or captured.get("client_secret") != ["synthetic-client-secret"]
         or result.get("refresh_token") != "synthetic-refresh-token"
         or result.get("scope") != oauth.SCOPE
     ):
@@ -103,9 +104,9 @@ def main() -> None:
     formatted = oauth.format_token_http_error(http_error)
     if "HTTP 400; invalid_grant" not in formatted or "Bad Request" not in formatted:
         raise SystemExit("FAIL: Google OAuth error details were not surfaced")
-    if any(secret in formatted for secret in ("synthetic-auth-code", "synthetic-refresh-token", verifier)):
+    if any(secret in formatted for secret in ("synthetic-auth-code", "synthetic-client-secret", "synthetic-refresh-token", verifier)):
         raise SystemExit("FAIL: diagnostic error output exposed a credential")
-    print("PASS: authorization-code exchange sends verifier and no client secret")
+    print("PASS: authorization-code exchange sends verifier and client secret without printing it")
     print("PASS: token endpoint diagnostics show symbolic error without exposing credentials")
 
 
