@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib.util
+import io
 import json
 import re
 import urllib.parse
@@ -89,7 +90,23 @@ def main() -> None:
         raise SystemExit("FAIL: token exchange did not use PKCE without a client secret")
     print("PASS: PKCE verifier/challenge generation")
     print("PASS: authorization URL restricts scope and requests PKCE S256")
+    http_error = oauth.urllib.error.HTTPError(
+        url=oauth.TOKEN_URL,
+        code=400,
+        msg="Bad Request",
+        hdrs=None,
+        fp=io.BytesIO(json.dumps({
+            "error": "invalid_grant",
+            "error_description": "Bad Request",
+        }).encode("utf-8")),
+    )
+    formatted = oauth.format_token_http_error(http_error)
+    if "HTTP 400; invalid_grant" not in formatted or "Bad Request" not in formatted:
+        raise SystemExit("FAIL: Google OAuth error details were not surfaced")
+    if any(secret in formatted for secret in ("synthetic-auth-code", "synthetic-refresh-token", verifier)):
+        raise SystemExit("FAIL: diagnostic error output exposed a credential")
     print("PASS: authorization-code exchange sends verifier and no client secret")
+    print("PASS: token endpoint diagnostics show symbolic error without exposing credentials")
 
 
 if __name__ == "__main__":
