@@ -38,5 +38,6 @@ jobs:
           PGSSLMODE: require
           AGE_RECIPIENT: ${{ vars.HADAF_BACKUP_AGE_RECIPIENT }}
           GDRIVE_CLIENT_ID: ${{ secrets.HADAF_GOOGLE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.HADAF_GOOGLE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.HADAF_GOOGLE_REFRESH_TOKEN }}
         run: python3 scripts/google_drive_backup.py
