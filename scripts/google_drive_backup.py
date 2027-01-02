@@ -49,11 +49,16 @@ def verify_staging_target(database_url: str) -> None:
         )
 
 def get_access_token() -> str:
-    form = urllib.parse.urlencode({
+    form_fields = {
         "client_id": required_env("GDRIVE_CLIENT_ID"),
         "refresh_token": required_env("GDRIVE_REFRESH_TOKEN"),
         "grant_type": "refresh_token",
-    }).encode("ascii")
+    }
+    # Optional per Google's published refresh-token parameters; include it when configured.
+    client_secret = os.environ.get("GDRIVE_CLIENT_SECRET", "").strip()
+    if client_secret:
+        form_fields["client_secret"] = client_secret
+    form = urllib.parse.urlencode(form_fields).encode("ascii")
     request = urllib.request.Request(
         OAUTH_TOKEN_URL, data=form,
         headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST",
