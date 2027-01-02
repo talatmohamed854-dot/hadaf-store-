@@ -34,10 +34,10 @@ The GitHub repository is public. **Never put OAuth credentials, refresh tokens, 
    - Add the scope https://www.googleapis.com/auth/drive.file only.
    - Add the account that owns the Drive as a test user while setting up.
    - For a persistent unattended refresh token, the app must not remain in the OAuth **Testing** publishing status: Google says refresh tokens for External apps in Testing expire after 7 days. Publish the app to Production after setup. drive.file is non-sensitive and uses basic app verification, but Google may display an unverified-app warning until any required verification is completed. Review the publisher and requested scope before granting consent.
-4. Create an OAuth Client ID for a **Desktop app** (used only for the one-time local authorization-code flow). Desktop clients are public clients; the local helper uses PKCE and does not require a client secret.
+4. Create an OAuth Client ID for a **Desktop app** (used only for the one-time local authorization-code flow). Desktop clients are public clients and must use PKCE. Google's desktop-flow documentation describes `client_secret` as optional, but this project's actual token endpoint returned `invalid_request: client_secret is missing`; the helper therefore collects the generated secret through a hidden local prompt and never prints or saves it.
 5. On a trusted device with Python 3 installed, download or check out this branch and run the local helper:
    - Run: python3 scripts/google_drive_oauth_setup.py
-   - Enter only the OAuth Client ID when prompted. No Client Secret is required.
+   - Enter the OAuth Client ID, then the Client Secret when prompted. Secret input is hidden. If the original secret was not saved, the project owner can open Google Auth Platform > Clients, select the existing client, and use **Add Secret** to create another enabled secret; keep the old one enabled until the replacement is tested.
    - Open the authorization URL printed by the helper in the same device's browser, then authorize HADAF Backup.
    - The helper listens only on 127.0.0.1, uses PKCE S256, and prints the refresh token once in the terminal. Copy it directly into the GitHub Actions Secret named HADAF_GOOGLE_REFRESH_TOKEN. Do not send it to ChatGPT or write it into a file in the repository.
    - The helper requests only drive.file and access_type=offline, disables inherited-scope expansion, and rejects a token response unless the granted scope is exactly drive.file. Keep the refresh token private.
@@ -49,12 +49,13 @@ The GitHub repository is public. **Never put OAuth credentials, refresh tokens, 
 7. Add these **GitHub Actions Secrets** to the repository:
    - HADAF_STAGING_DATABASE_URL — direct PostgreSQL connection URL for the staging Neon branch only.
    - HADAF_GOOGLE_CLIENT_ID
+   - HADAF_GOOGLE_CLIENT_SECRET — the OAuth client secret, stored only as a GitHub Actions Secret.
    - HADAF_GOOGLE_REFRESH_TOKEN
 8. Add this **GitHub Actions Variable**:
    - HADAF_BACKUP_AGE_RECIPIENT — public age1... recipient only.
 9. Do not run the workflow yet. First verify the OAuth consent screen is Production, the client is for the owner's account, and the target account has sufficient free Drive storage.
 
-Do not send any of the above secrets to ChatGPT or put them in a GitHub issue, pull request, commit, or workflow log.
+Do not send any of the above secrets to ChatGPT or put them in a GitHub issue, pull request, commit, or workflow log. The workflow reads `HADAF_GOOGLE_CLIENT_SECRET` only from GitHub Actions Secrets and includes it in refresh requests when configured.
 
 ## Workflow operation
 
