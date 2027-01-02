@@ -143,6 +143,7 @@ printf 'mock archive contents\\n'
                 "DATABASE_URL": "postgresql://mock:mock@ep-lingering-poetry-bonhqy9x.c-11.us-east-2.aws.neon.tech/hadaf_staging?schema=public",
                 "AGE_RECIPIENT": age_recipient,
                 "GDRIVE_CLIENT_ID": "test-client-id",
+                "GDRIVE_CLIENT_SECRET": "test-client-secret",
                 "GDRIVE_REFRESH_TOKEN": "test-refresh-token",
                 "GDRIVE_OAUTH_TOKEN_URL": f"http://127.0.0.1:{port}/oauth/token",
                 "GDRIVE_API_BASE_URL": f"http://127.0.0.1:{port}/drive/v3",
@@ -163,9 +164,9 @@ printf 'mock archive contents\\n'
                 oauth_form.get("client_id") != ["test-client-id"]
                 or oauth_form.get("refresh_token") != ["test-refresh-token"]
                 or oauth_form.get("grant_type") != ["refresh_token"]
-                or "client_secret" in oauth_form
+                or oauth_form.get("client_secret") != ["test-client-secret"]
             ):
-                raise SystemExit("FAIL: desktop OAuth refresh must not require or send a client secret")
+                raise SystemExit("FAIL: configured OAuth client secret was not included in token refresh")
             names = {item["name"] for item in STATE["files"].values()}
             expected = {
                 "HADAF-Staging-Daily-2027-01-01-081000.dump.age",
